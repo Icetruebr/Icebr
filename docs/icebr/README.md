@@ -30,17 +30,24 @@ The upstream baseline is retained unchanged. ICEBR-specific work is added in iso
 5. Preserve upstream license notices and comply with GPL-3.0-or-later and each dependency's license.
 6. Every tuning change must be reversible and have a documented default.
 7. Do not change scheduler, memory, shader-cache or frame-generation internals until the v0.7.3 implementation and configuration paths have been audited.
+8. Keep VODKA installed as the known-good comparison runtime. ICEBR must not modify its saves, settings, or caches.
+
+## Project documents
+
+- [Benchmark protocol](benchmark-protocol.md) — controlled VODKA vs ICEBR comparisons, frame-time and stability gates.
+- [Save safety policy](save-safety.md) — backup, isolation, migration and rollback requirements.
+- [Target hardware profile](hardware-profile.toml) — conservative preferences for the target PC.
 
 ## Initial work phases
 
-- Phase 0: baseline pinning, repository audit and build reproducibility.
-- Phase 1: hardware profile and read-only diagnostics.
-- Phase 2: benchmark capture and repeatable A/B testing.
-- Phase 3: conservative profile controls for supported runtime settings.
-- Phase 4: launcher integration and runtime status reporting.
-- Phase 5: in-game overlay integration only through supported interfaces.
-- Phase 6: measured tuning, regression testing and release packaging.
+- [x] Phase 0: baseline pinning, repository audit and project safeguards.
+- [ ] Phase 1: hardware profile and read-only diagnostics.
+- [ ] Phase 2: benchmark capture and repeatable A/B testing.
+- [ ] Phase 3: conservative profile controls for supported runtime settings.
+- [ ] Phase 4: launcher integration and runtime status reporting.
+- [ ] Phase 5: in-game overlay integration only through supported interfaces.
+- [ ] Phase 6: measured tuning, regression testing and release packaging.
 
 ## Current status
 
-This commit establishes project documentation only. It does not yet change runtime behavior, graphics settings, frame generation, or game files.
+The first ICEBR commits establish benchmark and save-safety policy only. They do not yet change runtime behavior, graphics settings, frame generation, or game files. No ICEBR binary has been built or tested yet.
