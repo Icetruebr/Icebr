@@ -214,7 +214,7 @@ pub fn resolve_path(bindings: &Path, game_dir: &Path, data_dir: &Path, base: &Pa
     if use_configured(bindings) {
         return bindings.to_owned();
     }
-    if !game_dir.as_os_str().is_empty() {
+    if !data_dir.as_os_str().is_empty() || !game_dir.as_os_str().is_empty() {
         return default_path(game_dir, data_dir);
     }
     base.join(FILE)
