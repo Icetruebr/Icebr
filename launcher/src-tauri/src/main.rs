@@ -769,7 +769,7 @@ fn portable_directory(dir: &Path) -> bool {
 }
 
 #[test]
-fn portable_mode_accepts_a_marker_or_an_existing_configuration() {
+fn portable_mode_requires_the_icebr_marker() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
     assert!(!portable_directory(dir));
