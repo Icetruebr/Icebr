@@ -51,18 +51,13 @@ pub fn initial(base: &Path) -> Config {
         })
         .find(|file| file.is_file())
         .unwrap_or_default();
-    let bindings = from_env("ICEBR_MNK_BINDINGS").unwrap_or_else(|| {
-        let file = game_dir.join("bindings.ini");
-        if file.is_absolute() && file.is_file() {
-            file
-        } else {
-            PathBuf::new()
-        }
-    });
+    // Do not auto-adopt a bindings.ini from the game folder. ICEBR's
+    // default controls file is stored in its private data directory.
+    let bindings = from_env("ICEBR_MNK_BINDINGS").unwrap_or_default();
     // ICEBR owns its writable state. Never auto-select VODKA's data/cache
     // folders beside the game or runtime; save migration must be explicit.
-    let data_dir = from_env("ICEBR_DATA_DIR").unwrap_or_else(|| base.join("data"));
-    let cache_dir = from_env("ICEBR_CACHE_DIR").unwrap_or_else(|| base.join("cache"));
+    let data_dir = from_env("ICEBR_DATA_DIR").unwrap_or_else(|| base.join("icebr-data"));
+    let cache_dir = from_env("ICEBR_CACHE_DIR").unwrap_or_else(|| base.join("icebr-cache"));
     Config {
         paths: Paths {
             game_dir,
@@ -70,7 +65,7 @@ pub fn initial(base: &Path) -> Config {
             data_dir,
             bindings,
             cache_dir,
-            shader_replace: from_env("LARP_SHADER_REPLACE").unwrap_or_default(),
+            shader_replace: from_env("ICEBR_SHADER_REPLACE").unwrap_or_default(),
             mods_dir: PathBuf::new(),
         },
         ..Config::default()
