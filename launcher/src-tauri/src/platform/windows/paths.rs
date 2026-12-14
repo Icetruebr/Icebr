@@ -28,7 +28,7 @@ pub fn initial(base: &Path) -> Config {
     let cwd = env::current_dir().ok();
     let launcher = env::current_exe().ok();
     let beside = launcher.as_deref().and_then(Path::parent);
-    let game_dir = from_env("LARP_GAME_DIR")
+    let game_dir = from_env("ICEBR_GAME_DIR")
         .or_else(|| {
             [cwd.as_deref(), beside, beside.and_then(Path::parent)]
                 .into_iter()
@@ -51,7 +51,7 @@ pub fn initial(base: &Path) -> Config {
         })
         .find(|file| file.is_file())
         .unwrap_or_default();
-    let bindings = from_env("LARP_MNK_BINDINGS").unwrap_or_else(|| {
+    let bindings = from_env("ICEBR_MNK_BINDINGS").unwrap_or_else(|| {
         let file = game_dir.join("bindings.ini");
         if file.is_absolute() && file.is_file() {
             file
@@ -59,14 +59,10 @@ pub fn initial(base: &Path) -> Config {
             PathBuf::new()
         }
     });
-    let data_dir = from_env("LARP_DATA_DIR")
-        .or_else(|| existing_subdir(&game_dir, "data"))
-        .or_else(|| beside.and_then(|dir| existing_subdir(dir, "data")))
-        .unwrap_or_else(|| base.join("data"));
-    // A portable install keeps its cache beside the launcher (#709).
-    let cache_dir = from_env("LARP_CACHE_DIR")
-        .or_else(|| beside.and_then(|dir| existing_subdir(dir, "cache")))
-        .unwrap_or_else(|| base.join("cache"));
+    // ICEBR owns its writable state. Never auto-select VODKA's data/cache
+    // folders beside the game or runtime; save migration must be explicit.
+    let data_dir = from_env("ICEBR_DATA_DIR").unwrap_or_else(|| base.join("data"));
+    let cache_dir = from_env("ICEBR_CACHE_DIR").unwrap_or_else(|| base.join("cache"));
     Config {
         paths: Paths {
             game_dir,
@@ -119,7 +115,7 @@ pub(crate) fn base_dir(
     fallback: impl FnOnce() -> anyhow::Result<PathBuf>,
 ) -> anyhow::Result<PathBuf> {
     use crate::{portable_directory, use_legacy_directory};
-    let legacy = Path::new("F:/UserData/larp-launcher");
+    let legacy = Path::new("F:/UserData/icebr-launcher");
     let portable = launcher.parent().map(Path::to_owned)
         .filter(|dir| portable_directory(dir));
     let base = if let Some(dir) = portable {
