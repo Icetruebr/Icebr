@@ -11,6 +11,17 @@ ICEBR is a hardware-targeted development fork based on VODKA v0.7.3.
 
 The upstream baseline is retained unchanged. ICEBR-specific work is added in isolated modules and documented commits.
 
+## Start here
+
+- [Project status](PROJECT_STATUS.md) — canonical current state, verified work, unknowns and immediate next actions.
+- [Architecture](ARCHITECTURE.md) — launcher/runtime boundaries, writable-state isolation and graphics-control principles.
+- [Roadmap](ROADMAP.md) — staged implementation plan with explicit exit gates.
+- [Decision log](DECISIONS.md) — durable product and engineering decisions.
+- [Testing plan](TESTING.md) — static, automated, Windows integration and in-game validation.
+- [Benchmark protocol](benchmark-protocol.md) — controlled VODKA vs ICEBR comparisons, frame-time and stability gates.
+- [Save safety policy](save-safety.md) — backup, isolation, migration and rollback requirements.
+- [Target hardware profile](hardware-profile.toml) — conservative preferences for the target PC.
+
 ## Target system
 
 - GPU: NVIDIA GeForce RTX 5060 Ti 8 GB
@@ -32,22 +43,6 @@ The upstream baseline is retained unchanged. ICEBR-specific work is added in iso
 7. Do not change scheduler, memory, shader-cache or frame-generation internals until the v0.7.3 implementation and configuration paths have been audited.
 8. Keep VODKA installed as the known-good comparison runtime. ICEBR must not modify its saves, settings, or caches.
 
-## Project documents
-
-- [Benchmark protocol](benchmark-protocol.md) — controlled VODKA vs ICEBR comparisons, frame-time and stability gates.
-- [Save safety policy](save-safety.md) — backup, isolation, migration and rollback requirements.
-- [Target hardware profile](hardware-profile.toml) — conservative preferences for the target PC.
-
-## Initial work phases
-
-- [x] Phase 0: baseline pinning, repository audit and project safeguards.
-- [ ] Phase 1: hardware profile and read-only diagnostics.
-- [ ] Phase 2: benchmark capture and repeatable A/B testing.
-- [ ] Phase 3: conservative profile controls for supported runtime settings.
-- [ ] Phase 4: launcher integration and runtime status reporting.
-- [ ] Phase 5: in-game overlay integration only through supported interfaces.
-- [ ] Phase 6: measured tuning, regression testing and release packaging.
-
 ## Current status
 
-The initial ICEBR work establishes benchmark and save-safety policy plus the first launcher-isolation changes: a distinct Windows application identity, ICEBR-specific writable data/cache paths, private default key bindings, and no inherited VODKA self-update path. The game launch/runtime behavior, graphics settings, and frame-generation implementation have not yet been forked or changed. No ICEBR binary has been built or tested yet; the isolation changes are under review in draft PR #1.
+The initial ICEBR work establishes benchmark and save-safety policy plus the first launcher-isolation changes: a distinct Windows application identity, ICEBR-specific writable data/cache paths, private default key bindings, and no inherited VODKA self-update path. These source changes still require review and validation. The game launch/runtime behavior, graphics settings, and frame-generation implementation have not yet been forked or independently validated. No ICEBR binary has been built or tested yet; the isolation changes are under review in draft PR #1.
