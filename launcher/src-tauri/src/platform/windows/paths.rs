@@ -71,13 +71,6 @@ pub fn initial(base: &Path) -> Config {
         ..Config::default()
     }
 }
-/// `<dir>/<name>` when `dir` is absolute and already holds that folder:
-/// the `data` and `cache` folders of a packaged or portable install.
-pub(crate) fn existing_subdir(dir: &Path, name: &str) -> Option<PathBuf> {
-    let sub = dir.join(name);
-    (sub.is_absolute() && sub.is_dir()).then_some(sub)
-}
-
 pub(crate) fn save_candidates() -> Vec<(PathBuf, String)> {
     use std::fs;
     let mut candidates: Vec<(PathBuf, String)> = Vec::new();
