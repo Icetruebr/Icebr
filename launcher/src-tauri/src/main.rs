@@ -749,13 +749,13 @@ fn main() {
 // on a new player's PC just because a folder happens to exist there.
 #[cfg(any(windows, test))]
 fn use_legacy_directory(dir: &Path, debug: bool) -> bool {
-    dir.join("launcher-config.json").is_file() || (debug && dir.parent().is_some_and(Path::is_dir))
+    dir.join("icebr-portable.txt").is_file() || (debug && dir.parent().is_some_and(Path::is_dir))
 }
 
 #[test]
 fn release_only_reuses_an_existing_legacy_configuration() {
     let tmp = tempfile::tempdir().unwrap();
-    let old = tmp.path().join("larp-launcher");
+    let old = tmp.path().join("icebr-launcher");
     assert!(use_legacy_directory(&old, true));
     assert!(!use_legacy_directory(&old, false));
     fs::create_dir(&old).unwrap();
@@ -765,7 +765,7 @@ fn release_only_reuses_an_existing_legacy_configuration() {
 }
 
 fn portable_directory(dir: &Path) -> bool {
-    dir.join("launcher-config.json").is_file() || dir.join("vodka-portable.txt").is_file()
+    dir.join("icebr-portable.txt").is_file()
 }
 
 #[test]
@@ -773,7 +773,7 @@ fn portable_mode_accepts_a_marker_or_an_existing_configuration() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
     assert!(!portable_directory(dir));
-    let marker = dir.join("vodka-portable.txt");
+    let marker = dir.join("icebr-portable.txt");
     fs::write(&marker, b"").unwrap();
     assert!(portable_directory(dir));
     assert!(!dir.join("launcher-config.json").exists());
