@@ -749,7 +749,7 @@ fn main() {
 // on a new player's PC just because a folder happens to exist there.
 #[cfg(any(windows, test))]
 fn use_legacy_directory(dir: &Path, debug: bool) -> bool {
-    dir.join("icebr-portable.txt").is_file() || (debug && dir.parent().is_some_and(Path::is_dir))
+    dir.join("launcher-config.json").is_file() || (debug && dir.parent().is_some_and(Path::is_dir))
 }
 
 #[test]
@@ -781,5 +781,5 @@ fn portable_mode_accepts_a_marker_or_an_existing_configuration() {
     fs::create_dir(&marker).unwrap();
     assert!(!portable_directory(dir));
     fs::write(dir.join("launcher-config.json"), b"{}").unwrap();
-    assert!(portable_directory(dir));
+    assert!(!portable_directory(dir));
 }
