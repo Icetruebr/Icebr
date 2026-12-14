@@ -1248,14 +1248,14 @@ mod tests {
         let (in_game, in_data) = (game.join("bindings.ini"), data.join("bindings.ini"));
 
         assert_eq!(resolve_path(none, &game, &data, &base), in_data);
-        fs::write(&in_game, "A = Enter\\n").unwrap();
+        fs::write(&in_game, "A = Enter\n").unwrap();
         assert_eq!(resolve_path(none, &game, &data, &base), in_data);
-        fs::write(&in_data, "A = Shift\\n").unwrap();
+        fs::write(&in_data, "A = Shift\n").unwrap();
         assert_eq!(resolve_path(none, &game, &data, &base), in_data);
 
         let chosen = dir.path().join("custom.ini");
         assert_eq!(resolve_path(&chosen, &game, &data, &base), in_data);
-        fs::write(&chosen, "X = Space\\n").unwrap();
+        fs::write(&chosen, "X = Space\n").unwrap();
         assert_eq!(resolve_path(&chosen, &game, &data, &base), chosen);
         assert_eq!(resolve_path(none, &game, none, &base), in_game);
         assert_eq!(resolve_path(none, none, &data, &base), in_data);
@@ -1308,7 +1308,7 @@ mod tests {
         let in_game = game.join("bindings.ini");
         let in_data = data.join("bindings.ini");
         let chosen = dir.path().join("custom.ini");
-        fs::write(&in_game, "A = Enter\\n").unwrap();
+        fs::write(&in_game, "A = Enter\n").unwrap();
 
         let tried = std::cell::RefCell::new(Vec::new());
         let refuse = |path: &Path| -> Result<BindingsPayload> {
@@ -1320,7 +1320,7 @@ mod tests {
         assert!(format!("{error:#}").contains(&in_data.display().to_string()));
         assert_eq!(*tried.borrow(), [in_data.clone()]);
 
-        fs::write(&chosen, "B = X\\n").unwrap();
+        fs::write(&chosen, "B = X\n").unwrap();
         tried.borrow_mut().clear();
         let refuse_chosen = |path: &Path| -> Result<BindingsPayload> {
             tried.borrow_mut().push(path.to_owned());
