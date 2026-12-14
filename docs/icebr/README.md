@@ -50,4 +50,4 @@ The upstream baseline is retained unchanged. ICEBR-specific work is added in iso
 
 ## Current status
 
-The first ICEBR commits establish benchmark and save-safety policy only. They do not yet change runtime behavior, graphics settings, frame generation, or game files. No ICEBR binary has been built or tested yet.
+The initial ICEBR work establishes benchmark and save-safety policy plus the first launcher-isolation changes: a distinct Windows application identity, ICEBR-specific writable data/cache paths, private default key bindings, and no inherited VODKA self-update path. The game launch/runtime behavior, graphics settings, and frame-generation implementation have not yet been forked or changed. No ICEBR binary has been built or tested yet; the isolation changes are under review in draft PR #1.
