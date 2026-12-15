@@ -1,7 +1,7 @@
 //! Backups live beside the active tree on the same filesystem:
 //! <data>/7952987A/saves-backup-v1-<Unix nanoseconds>/{backup.json,saves/}.
 //! Old saves-backup-<Unix nanoseconds> directories contain the tree directly.
-//! Only successfully published v1 backups participate in automatic retention.
+//! Only successfully published v1 backups are listed; no backup is automatically pruned.
 
 use super::*;
 
