@@ -299,7 +299,7 @@ fn play_falls_back_only_for_missing_saved_bindings() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game.clone(),
-            larp_exe: root.join("icebr.exe"),
+            larp_exe: runtime_fixture(&root.join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: root.join("cache"),
             bindings: root.join("moved").join("bindings.ini"),
