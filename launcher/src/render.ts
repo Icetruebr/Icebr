@@ -195,8 +195,11 @@ function runtimeNote(id: 'dlss' | 'xess'): string {
   if (settingValue('frame_generator') !== 'dlss' || getFieldDimState('frame_generator').disabled) return ''
   const stack = dlssFgStackState()
   if (!isNvidiaGpu() || !stack.checked || (stack.streamlineReady && stack.mfgReady)) return ''
+  const requirement = supportsMfgUnlocker(state.hardware)
+    ? "RTX 20/30/40 needs Streamline and MFG-Unlocker for DLSS Frame Generation. Until they're installed, the game uses FSR."
+    : "DLSS Frame Generation needs Streamline for this GPU. Until it is installed, the game uses FSR."
   return `<div class="quick-runtime" role="note">
-    <span>${tx("RTX 20/30/40 needs Streamline and MFG-Unlocker for DLSS Frame Generation. Until they're installed, the game uses FSR.")}</span>
+    <span>${tx(requirement)}</span>
     <button class="btn sm" type="button" data-action="install-dlss-fg">${tx('Install')}</button>
   </div>`
 }
