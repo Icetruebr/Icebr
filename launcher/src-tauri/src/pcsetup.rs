@@ -135,7 +135,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
     let dir = root.join("shader-replace");
     restore_promoted_sidecars(&dir);
     let mut check = shaders::check_shader_replace(config, root);
-    if !dir.is_dir() || check.fix.is_some() || dir.join(".vodka-build").is_dir() {
+    if !dir.is_dir() || check.fix.is_some() || dir.join(".icebr-build").is_dir() {
         return check;
     }
     if check.status != Status::Ok {
@@ -373,7 +373,7 @@ mod tests {
     fn setup_runner_rejects_invalid_checks_and_fixes() {
         let temp = tempfile::tempdir().unwrap();
         let title = temp.path().join(crate::config::GAME_EXE);
-        let launcher = temp.path().join("VODKA-Launcher.exe");
+        let launcher = temp.path().join("ICEBR-Launcher.exe");
         let missing = temp.path().join("missing.exe");
         fs::write(&title, b"fixture").unwrap();
         fs::write(&launcher, b"fixture").unwrap();
