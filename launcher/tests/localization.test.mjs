@@ -744,11 +744,11 @@ test('Bindings: saving a stale edit explains how to recover in each language', a
 })
 
 test('Play: the missing shader-replace launch error is localized and keeps its path', async () => {
-  const literal = /"(Missing 'shader-replace' folder next to vodka\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process/environment.rs'))?.[1]
+  const literal = /"(Missing 'shader-replace' folder next to icebr\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process/environment.rs'))?.[1]
   assert.ok(literal, 'The launch environment no longer sends this message')
-  const path = 'F:\\Games (SSD)\\VODKA\\shader-replace'
+  const path = 'F:\\Games (SSD)\\ICEBR\\shader-replace'
   const message = literal.replace('{}', path)
-  const key = 'Missing shader-replace folder next to vodka.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder.'
+  const key = 'Missing shader-replace folder next to icebr.exe. Extract the full icebr-win64.zip archive (including shader-replace) into one folder.'
   await setLanguage('en', null)
   assert.equal(backendText(message), message)
   for (const code of languages) {
