@@ -926,7 +926,7 @@ mod tests {
         fs::remove_file(&config).unwrap();
         assert!(rollback.apply(&external, update_package(), |_| panic!()).is_err());
         assert_eq!(fs::read(&changed).unwrap(), b"other");
-        assert_eq!(fs::read(&runner).unwrap(), b"original");
+        assert_eq!(fs::read(&runner).unwrap(), RUNTIME);
         fs::remove_file(&runner).unwrap();
         assert!(target.apply(&root, update_package(), |_| panic!()).is_err());
         assert!(!runner.exists());
@@ -981,7 +981,7 @@ mod tests {
                 assert_eq!(fs::read(exe).unwrap(), b"replacement");
                 Ok(())
             }).unwrap();
-            assert_eq!(fs::read(base.join("icebr.exe")).unwrap(), b"replacement");
+            assert_eq!(fs::read(base.join("icebr.exe")).unwrap(), RUNTIME);
             assert_eq!(fs::read(base.join("icebr-launcher.exe")).unwrap(), b"replacement");
             assert!(!base.join("launcher-config.json").exists());
         }
@@ -1020,7 +1020,7 @@ mod tests {
             let restart = |exe: &Path| {
                 assert_eq!(exe, current);
                 assert_eq!(fs::read(exe).unwrap(), b"replacement");
-                assert_eq!(fs::read(&core).unwrap(), b"replacement");
+                assert_eq!(fs::read(&core).unwrap(), RUNTIME);
                 unchanged();
                 bail!("synthetic launch failure")
             };
