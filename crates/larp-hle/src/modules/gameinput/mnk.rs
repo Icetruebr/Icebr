@@ -1244,8 +1244,8 @@ fn resolve_bindings_path(
             return (cand.clone(), true);
         }
     }
-    // None exist yet: prefer package root if `vodka.exe` lives in `bin\` beside
-    // `options.ini` or `series-x.cmd`, else beside `vodka.exe`, else `%LOCALAPPDATA%\larp`.
+    // None exist yet: prefer package root if `icebr.exe` lives in `bin\` beside
+    // `options.ini` or `series-x.cmd`, else beside `icebr.exe`, else `%LOCALAPPDATA%\larp`.
     if let Some(root) = parent_root
         && (root.join("options.ini").is_file() || root.join("series-x.cmd").is_file())
     {
@@ -1255,7 +1255,7 @@ fn resolve_bindings_path(
         return (dir.join("bindings.ini"), false);
     }
     if let Some(lad) = local_app_data {
-        return (lad.join("larp").join("bindings.ini"), false);
+        return (lad.join("bindings.ini"), false);
     }
     (PathBuf::from("bindings.ini"), false)
 }
@@ -1305,7 +1305,7 @@ fn store() -> Option<&'static LiveStore> {
                 // without a pre-copied bindings.ini.
                 if let Err(e) = save_atomic(&path, DEFAULT_BINDINGS_INI) {
                     if let Some(base) = fallback_base() {
-                        let fallback = base.join("larp").join("bindings.ini");
+                        let fallback = base.join("bindings.ini");
                         if save_atomic(&fallback, DEFAULT_BINDINGS_INI).is_ok() {
                             path = fallback;
                             tracing::info!(file = %path.display(), "mouse and keyboard: created default bindings.ini");
@@ -3046,7 +3046,7 @@ mod tests {
     #[test]
     fn watch_external_saves() {
         if std::env::var_os("VODKA_TEST_BINDINGS_CHILD").is_none() {
-            let path = std::env::temp_dir().join(format!("vodka-bindings-{}.ini", std::process::id()));
+            let path = std::env::temp_dir().join(format!("icebr-bindings-{}.ini", std::process::id()));
             save_atomic(&path, "MoveUp = W\n").unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "modules::gameinput::mnk::tests::watch_external_saves"])
@@ -3170,7 +3170,7 @@ mod tests {
             return;
         }
 
-        let dir = std::env::temp_dir().join(format!("vodka-brackets-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("icebr-brackets-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", std::thread::current().name().unwrap(), "--nocapture"])
