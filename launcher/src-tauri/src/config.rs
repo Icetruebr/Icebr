@@ -36,7 +36,7 @@ pub struct Paths {
     pub cache_dir: PathBuf,
     pub bindings: PathBuf,
     pub shader_replace: PathBuf,
-    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside icebr.exe.
+    /// Extra mods folder (`ICEBR_MODS_DIR`), searched before `mods` beside icebr.exe.
     pub mods_dir: PathBuf,
 }
 

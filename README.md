@@ -62,16 +62,16 @@ Open PowerShell in the extracted folder. This example downloads the Direct3D run
 
 ```powershell
 .\scripts\get-runtimes.ps1 -Components D3D12,DLSS,Streamline,MFG,FSR,SDL3
-$env:LARP_DLSS_PATH = Join-Path $PWD.Path 'dlss'
-$env:LARP_STREAMLINE_DIR = Join-Path $PWD.Path 'streamline'
-$env:LARP_MFG_UNLOCKER = Join-Path $PWD.Path 'mfg\MFGUnlocker.dll'
-$env:LARP_FSR_PATH = Join-Path $PWD.Path 'fsr'
-$env:LARP_RESOLUTION = '1920x1080'
-$env:LARP_FRAME_RATE = '60'
+$env:ICEBR_DLSS_PATH = Join-Path $PWD.Path 'dlss'
+$env:ICEBR_STREAMLINE_DIR = Join-Path $PWD.Path 'streamline'
+$env:ICEBR_MFG_UNLOCKER = Join-Path $PWD.Path 'mfg\MFGUnlocker.dll'
+$env:ICEBR_FSR_PATH = Join-Path $PWD.Path 'fsr'
+$env:ICEBR_RESOLUTION = '1920x1080'
+$env:ICEBR_FRAME_RATE = '60'
 .\icebr.exe run 'F:\Games\Xbox Series Title\game_scarlett_master.exe' --execute --console series-s
 ```
 
-Run `\.\icebr.exe config` to see the runtime's active paths. ICEBR stores data and cache in its own `icebr-data` and `icebr-cache` folders. Its runtime currently retains upstream-compatible internal `LARP_DATA_DIR` and `LARP_CACHE_DIR` variable names; ICEBR rejects paths that overlap VODKA's legacy state, the game folder, or the runtime folder.
+Run `\.\icebr.exe config` to see the runtime's active paths. ICEBR stores data and cache in its own `icebr-data` and `icebr-cache` folders. Public overrides use the `ICEBR_*` environment namespace (for example `ICEBR_DATA_DIR` and `ICEBR_CACHE_DIR`). The runtime maps these to its inherited internal `LARP_*` compatibility keys; users do not need to set the old names. ICEBR rejects paths that overlap VODKA's legacy state, the game folder, or the runtime folder.
 
 ### DLSS Frame Generation
 
@@ -93,7 +93,7 @@ For Series S DLAA, select an output resolution up to 2560×1440, then choose DLS
 
 On either profile, DLSS at 1920×1080 uses 1920×1080 for DLAA, 1280×720 for Quality and 960×544 for Performance. Scaled modes round to whole 16-pixel tiles to keep reflection buffers aligned. The launcher shows the expected input size beside each mode. Press F9 to see the game’s actual render and output sizes. The separate DLSS model preset changes how DLSS processes the image.
 
-Choose **Performance overlay size** in **Graphics** or **F10 → Picture** to resize the F9 panel from 75% to 200%. The panel shrinks to fit smaller windows. The default is 100%. An explicit `LARP_PANEL_SCALE` value such as `125%` overrides the saved size.
+Choose **Performance overlay size** in **Graphics** or **F10 → Picture** to resize the F9 panel from 75% to 200%. The panel shrinks to fit smaller windows. The default is 100%. An explicit `ICEBR_PANEL_SCALE` value such as `125%` overrides the saved size.
 
 **XeSS frame generation** — Install **Intel XeSS** under **Runtimes**, set **Frame generation** to **2x**, then select **XeSS** as the **Frame generator** on NVIDIA or AMD. Restart the game. You can keep DLSS as your upscaler. This selects Intel’s swap chain and skips MFG Unlocker. It does not load a separate XeSS engine from an external SM86 pack.
 
@@ -111,13 +111,13 @@ Close the game before switching mods on or off. The next launch uses the enabled
 
 **Native mods** and **VISE** are separate. Disabling native mods leaves VISE active. If VISE is installed, manage its loader, plugins and scripts in its own section. Luau scripts need `vise-luau.asi`. The launcher leaves conflicting files alone.
 
-For command-line use, `LARP_MODS_DIR` adds a search folder and `LARP_NO_MODS=1` disables native mods. Native loading is based on LarpCity.
+For command-line use, `ICEBR_MODS_DIR` adds a search folder and `ICEBR_NO_MODS=1` disables native mods. Native loading is based on LarpCity.
 
 ### Ultrawide (built-in VI-Ultrawide)
 
 Turn on **Ultrawide** in the launcher's Graphics page (or set `LARP_ULTRAWIDE=1`) to play at your monitor's own resolution: 21:9, 32:9 or any other shape, with the HUD and menus laid out for it and the loading art fitted. It is [VI-Ultrawide](https://github.com/outcome/VI-Ultrawide) by **outcome**, built into `icebr.exe` (no `dxgi.dll` needed). Its options (a fixed `res_x`/`res_y` instead of the monitor's, `fov_scale`, `hud_scale`, `disable_upscaling`, ...) are in `ultrawide\uw-options.ini` beside `icebr.exe`, created on the first start with it on. Off by default; 16:9 players need nothing.
 
-**Ultrawide and 16:10 monitors** — Choose **3440×1440** or a 16:10 size under **Resolution**, or set `LARP_RESOLUTION` to a preset such as `3440x1440`. These presets use VI-Ultrawide’s resolution, aspect ratio and UI fixes automatically, even with the Ultrawide toggle off. They ignore `uw-options.ini`. To return to a standard mode, turn off Ultrawide and choose Default or a 16:9 resolution.
+**Ultrawide and 16:10 monitors** — Choose **3440×1440** or a 16:10 size under **Resolution**, or set `ICEBR_RESOLUTION` to a preset such as `3440x1440`. These presets use VI-Ultrawide’s resolution, aspect ratio and UI fixes automatically, even with the Ultrawide toggle off. They ignore `uw-options.ini`. To return to a standard mode, turn off Ultrawide and choose Default or a 16:9 resolution.
 
 ### Native PC Keyboard & Mouse Controls
 
