@@ -229,7 +229,7 @@ test('shader preparation modes are available in Advanced and use translated labe
     const labels = field.choices.map(([, label]) => catalog[label])
     assert.ok(labels.every(label => label?.trim()), code)
     assert.equal(new Set(labels).size, 3, code)
-    assert.ok(catalog['Balanced requires a newer VODKA core. Update or choose Fast or Full.']?.includes('VODKA'), code)
+    assert.ok(catalog['Balanced requires a newer ICEBR runtime. Update or choose Fast or Full.']?.includes('VODKA'), code)
   }
 })
 
@@ -349,7 +349,7 @@ function requiredMessages() {
   const finished = completion.match(/format!\("([^"]+)", kind\.label\(\)\)/)[1]
   const kindLabels = processSource.match(/fn label\(self\).*?match self \{([^}]+)}/s)[1]
   for (const [, label] of kindLabels.matchAll(/Self::\w+ => "([^"]+)"/g)) required.add(finished.replace('{}', label))
-  const brands = /^(?:Xbox|PlayStation|DLSS|XeSS|FSR|RCAS|CAS|NVIDIA Reflex|ICEBR|HDR10|Series [XS]|USB|LS\+RS|[LR][SBT]|[A-Z]|MB|GB|MiB|GiB|vodka\.exe)$/
+  const brands = /^(?:Xbox|PlayStation|DLSS|XeSS|FSR|RCAS|CAS|NVIDIA Reflex|ICEBR|HDR10|Series [XS]|USB|LS\+RS|[LR][SBT]|[A-Z]|MB|GB|MiB|GiB|icebr\.exe)$/
   return [...required].filter(key => /[a-z]/i.test(key) && !brands.test(key))
 }
 
@@ -385,7 +385,7 @@ test('startup recovery renders localized notices and opens only the relevant des
     commitCapturedKey: token => calls.push(['binding', token]),
     t, esc, backendText, tx: (...args) => esc(t(...args)), icons: {}, notice: undefined,
     setupChecks: [{ fix: true }], isBulkSetupFix: () => true,
-    config: { paths: { gameDir: 'F:/old', larpExe: 'F:/vodka.exe' } },
+    config: { paths: { gameDir: 'F:/old', larpExe: 'F:/icebr.exe' } },
     pathFields: [{ key: 'gameDir', label: 'Game Folder' }], updateInstalling: false, updateRevision: 0,
     tab: 'Play', capturingBind: {}, runtimeBusy: false, runtimeRequest: 0, renderPane() {},
     el(id) {
@@ -433,13 +433,13 @@ test('startup recovery renders localized notices and opens only the relevant des
     assert.equal(skipped.actions[0].action, 'open-logs')
   }
   assert.deepEqual(calls, [])
-  const init = 'VODKA could not initialize Direct3D 12 ({0}). See launcher.log for details.'
+  const init = 'ICEBR could not initialize Direct3D 12 ({0}). See launcher.log for details.'
   for (const code of ['en', ...languages]) {
     await setLanguage(code, null)
     for (const [startupError, expected, hex] of [
       [{ d3d12: 0x8007000E }, init, '0x8007000E'],
       [{ d3d12: 0x887A0004 }, init, '0x887A0004'],
-      ['enhancedBarriers', 'VODKA requires Direct3D 12 enhanced barriers, which are unavailable on the selected GPU (0x887A0004).', '0x887A0004'],
+      ['enhancedBarriers', 'ICEBR requires Direct3D 12 enhanced barriers, which are unavailable on the selected GPU (0x887A0004).', '0x887A0004'],
     ]) {
       const { text, actions } = state.refineFailureNotice({ kind: 'play', startupError, message: 'Play ended with exit code 1' })
       const localized = t(expected, hex)
@@ -457,7 +457,7 @@ test('startup recovery renders localized notices and opens only the relevant des
       assert.deepEqual(calls.splice(0), ['open_logs'])
     }
   }
-  const line = { source: 'stderr', timestamp: '12:00', text: 'Error: VODKA could not initialize Direct3D 12 (0x8007000E).' }
+  const line = { source: 'stderr', timestamp: '12:00', text: 'Error: ICEBR could not initialize Direct3D 12 (0x8007000E).' }
   assert.equal(state.createLogRowElement(line).children[2].textContent, line.text)
   assert.equal(state.formatPlainLog(line), '[12:00] [stderr] ' + line.text + '\n')
   state.wireEvents()
@@ -517,7 +517,7 @@ test('startup recovery renders localized notices and opens only the relevant des
   assert.deepEqual(calls, ['picker', ['gameDir', 'F:/supported'], 'open_logs'])
   for (const message of [
     'Play ended with exit code 1', 'internal VODKA error: 0x887E0003', 'D3D12 XDXR Error:',
-    'title said: ' + line.text, 'Error: VODKA requires Direct3D 12 enhanced barriers (0x887A0004).',
+    'title said: ' + line.text, 'Error: ICEBR requires Direct3D 12 enhanced barriers (0x887A0004).',
   ]) {
     const result = state.refineFailureNotice({ message, startupError: null })
     assert.equal(result.text, message)

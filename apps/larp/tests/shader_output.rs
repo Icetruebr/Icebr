@@ -48,7 +48,7 @@ fn cargo_binary_finds_compiled_replacements_without_an_override() {
     let compiled = repo.join("target/shader-replace");
     let bin = exe.parent().unwrap();
     let staged = bin.join("shader-replace");
-    if !staged.join(".vodka-build").is_dir() {
+    if !staged.join(".icebr-build").is_dir() {
         return;
     }
     for entry in fs::read_dir(repo.join("shaders/replace")).unwrap() {
