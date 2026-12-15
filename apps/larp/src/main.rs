@@ -126,7 +126,7 @@ enum Command {
     /// Replay a private descriptor table trace on the CPU with the title closed.
     #[cfg(feature = "replay")]
     ReplayTables {
-        /// Complete .vkt captured with LARP_TABLE_REPLAY_CAPTURE.
+        /// Complete .vkt captured with ICEBR_TABLE_REPLAY_CAPTURE.
         capture: PathBuf,
         /// New directory for the verification report and timing samples.
         #[arg(long)]
@@ -141,7 +141,7 @@ enum Command {
     /// Replay one private HDR sharpening capture without starting the title.
     #[cfg(feature = "replay")]
     Replay {
-        /// A complete .vkr captured with LARP_REPLAY_CAPTURE.
+        /// A complete .vkr captured with ICEBR_REPLAY_CAPTURE.
         capture: PathBuf,
         /// New directory for raw samples, metadata and HLSL.
         #[arg(long)]
@@ -165,7 +165,7 @@ enum Command {
     },
     /// Aggregate the imports of every PE image under the given paths and
     /// show which ones our runtime covers. Defaults to the game directory
-    /// (`LARP_GAME_DIR`).
+    /// (`ICEBR_GAME_DIR`).
     Census {
         paths: Vec<PathBuf>,
         /// Do not count host pass-through as covered.
@@ -197,7 +197,7 @@ enum Command {
     /// translator and report what it cannot handle yet.
     Translate {
         paths: Vec<PathBuf>,
-        /// Check emitted DXIL with dxil.dll's validator (`LARP_DXIL`,
+        /// Check emitted DXIL with dxil.dll's validator (`ICEBR_DXIL`,
         /// else the newest Windows SDK's).
         #[arg(long)]
         validate: bool,
@@ -212,7 +212,7 @@ enum Command {
         #[arg(long)]
         jobs: Option<usize>,
     },
-    /// Pre-warm the gameplay disk shader cache (`LARP_CACHE_DIR/shaders`)
+    /// Pre-warm the gameplay disk shader cache (`ICEBR_CACHE_DIR/shaders`)
     /// using the exact same host device limits and cache key as `larp run`.
     PrepareShaders {
         paths: Vec<PathBuf>,
@@ -258,8 +258,8 @@ enum Command {
         #[arg(last = true)]
         title_args: Vec<String>,
     },
-    /// Show the paths the environment gives (`LARP_GAME_DIR`,
-    /// `LARP_CACHE_DIR`, `LARP_DATA_DIR`) and check them.
+    /// Show the paths the environment gives (`ICEBR_GAME_DIR`,
+    /// `ICEBR_CACHE_DIR`, `ICEBR_DATA_DIR`) and check them.
     Config,
     /// Put NVIDIA's shader heap setting into this program's driver profile
     /// (`larp-gpu` `nvprofile.rs`). Exit code 0 set, 1 failed, 2 needs
@@ -301,7 +301,7 @@ fn main() -> Result<()> {
         target_feature = "sse4.2",
         target_feature = "cmpxchg16b",
     ))]
-    std::hint::black_box("VODKA-CPU:x86-64-v3;");
+    std::hint::black_box("ICEBR-CPU:x86-64-v3;");
     // Logs the whole marker so link-time optimisation cannot drop its text.
     tracing::info!(build = std::hint::black_box(BUILD_ID), runtime = std::hint::black_box(ICEBR_RUNTIME_IDENTITY), "ICEBR runtime build");
     larp_tracy::thread_name("larp-main");
@@ -341,9 +341,9 @@ fn main() -> Result<()> {
             list,
             jobs,
         } => {
-            // `LARP_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
+            // `ICEBR_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
             // there, with the end of the title's slots that follows from it.
-            if let Some(n) = std::env::var("LARP_VIEW_LIMIT").ok().and_then(|v| v.parse().ok()) {
+            if let Some(n) = std::env::var("ICEBR_VIEW_LIMIT").ok().and_then(|v| v.parse().ok()) {
                 larp_hle::translate_as_host(n);
             }
             if pipelines {
@@ -403,13 +403,13 @@ fn show_config() -> Result<()> {
     Ok(())
 }
 
-/// Paths given on the command line, or the game directory (`LARP_GAME_DIR`).
+/// Paths given on the command line, or the game directory (`ICEBR_GAME_DIR`).
 pub(crate) fn default_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
     if !paths.is_empty() {
         return Ok(paths);
     }
     let game = larp_core::Config::load()?.game_dir;
-    anyhow::ensure!(game.is_some(), "no paths given and LARP_GAME_DIR is not set");
+    anyhow::ensure!(game.is_some(), "no paths given and ICEBR_GAME_DIR is not set");
     Ok(game.into_iter().collect())
 }
 
@@ -422,11 +422,11 @@ mod tests {
         let mapped = icebr_environment_aliases([
             (OsString::from("ICEBR_DATA_DIR"), OsString::from("C:/ICEBR/data")),
             (OsString::from("icebr_mods_dir"), OsString::from("C:/ICEBR/mods")),
-            (OsString::from("LARP_DATA_DIR"), OsString::from("legacy")),
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("legacy")),
             (OsString::from("ICEBR_"), OsString::from("ignored")),
         ]);
         assert_eq!(mapped, [
-            (OsString::from("LARP_DATA_DIR"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("C:/ICEBR/data")),
             (OsString::from("LARP_MODS_DIR"), OsString::from("C:/ICEBR/mods")),
         ]);
     }
@@ -436,17 +436,17 @@ mod tests {
     #[test]
     fn nvprofile_answers_to_nv_profile_too() {
         for name in ["nvprofile", "nv-profile"] {
-            let cli = Cli::try_parse_from(["vodka", name]).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let cli = Cli::try_parse_from(["icebr", name]).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(matches!(cli.command, Command::Nvprofile), "{name}");
-            let help = Cli::try_parse_from(["vodka", name, "--help"]).err().expect("subcommand help");
+            let help = Cli::try_parse_from(["icebr", name, "--help"]).err().expect("subcommand help");
             assert_eq!(help.kind(), ErrorKind::DisplayHelp, "{name}");
         }
-        assert!(Cli::try_parse_from(["vodka", "nv_profile"]).is_err());
+        assert!(Cli::try_parse_from(["icebr", "nv_profile"]).is_err());
     }
 
     #[test]
     fn nvprofile_alias_is_visible_in_help() {
-        let help = Cli::try_parse_from(["vodka", "--help"]).err().expect("top-level help");
+        let help = Cli::try_parse_from(["icebr", "--help"]).err().expect("top-level help");
         assert_eq!(help.kind(), ErrorKind::DisplayHelp);
         let text = help.to_string();
         assert!(text.split_whitespace().any(|word| word == "nvprofile"), "{text}");
