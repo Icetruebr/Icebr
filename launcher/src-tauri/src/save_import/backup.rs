@@ -207,3 +207,35 @@ pub(super) fn restore(title: &Path, id: &str) -> Result<Option<String>> {
         .map(|b| b.id))
 }
 
+
+#[test]
+fn snapshots_keep_previous_backups_until_user_cleanup() {
+    let temp = tempfile::tempdir().unwrap();
+    let title = temp.path();
+    fs::create_dir(title.join("saves")).unwrap();
+
+    let mut previous = Vec::new();
+    for stamp in 1..=12_u64 {
+        let id = format!("{PREFIX}{stamp}");
+        let root = title.join(&id);
+        fs::create_dir_all(root.join("saves")).unwrap();
+        fs::write(
+            root.join(RECORD),
+            serde_json::to_vec(&Record {
+                id,
+                reason: "Older backup".into(),
+                slots: 0,
+            })
+            .unwrap(),
+        )
+        .unwrap();
+        previous.push(root);
+    }
+
+    snapshot(title, Reason::Manual).unwrap();
+
+    for root in previous {
+        assert!(root.is_dir(), "backup was unexpectedly removed: {}", root.display());
+    }
+    assert_eq!(list(title).unwrap().len(), 13);
+}
