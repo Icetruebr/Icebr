@@ -64,6 +64,7 @@ The following source changes are now committed on `gta6-optimization`:
 - Added canonical path collision checks to keep ICEBR data/cache away from VODKA's known legacy state, the game directory, and the runtime directory.
 - Made Play and shader preparation explicitly pass ICEBR's data directory to the runtime; shader preparation no longer silently falls back to legacy defaults.
 - Removed the automatic NVIDIA driver-profile probe from normal gameplay. The profile operation remains an explicit user action.
+- Hardened Windows PC checks: the NVIDIA shader-heap profile is no longer executed during automatic checks because its runtime command writes to the persistent, system-wide driver profile database. Applying it remains an explicit action with UAC; stale VODKA labels in GPU/profile checks were replaced with ICEBR.
 - Confirmed the backup implementation has no automatic retention/pruning routine; backups are retained until the user manages them.
 - Disabled the legacy publisher that pushed releases to the upstream VODKA mirror.
 - Updated the README to state that ICEBR is still a development build and has no validated public release.
@@ -85,6 +86,7 @@ Immediate validation work:
 - [ ] Confirm all writable paths are isolated, including settings, logs, shader cache, bindings, mods, and temporary files.
 - [ ] Confirm the actual game executable discovery and launch flow remains intact.
 - [ ] Execute the new runtime-provenance regression test on Windows; source change committed but not executed in this environment.
+- [ ] Verify the automatic PC-check flow performs no NVIDIA driver-profile write; verify the explicit action still works and is correctly associated with the ICEBR executable.
 - [ ] Confirm the Rust/Tauri code compiles and tests pass on Windows.
 - [ ] Confirm frontend build and packaging.
 - [ ] Confirm ICEBR can install/run side-by-side with VODKA without sharing mutable state.
