@@ -118,8 +118,8 @@ def smoke(args, base):
     (tools / "proton").write_text("#!/bin/sh\nexit 99\n")
     (tools / "umu-run").write_text("""#!/bin/bash
 set -eu
-[[ $1 == *'\icebr.exe' && $2 == run && $3 == *'\fixture.exe' && $4 == --execute ]]
-[[ $LARP_LOG_FILE == *'\icebr\last-run.log' ]]
+[[ $1 == *'\\icebr.exe' && $2 == run && $3 == *'\\fixture.exe' && $4 == --execute ]]
+[[ $LARP_LOG_FILE == *'\\icebr\\last-run.log' ]]
 touch "$HOME/ready"
 for _ in {1..200}; do
     if [[ -f $HOME/ready.ack ]]; then exit 0; fi
