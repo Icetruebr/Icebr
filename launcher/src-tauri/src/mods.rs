@@ -879,7 +879,7 @@ mod tests {
             for dir in [&root, &config.paths.mods_dir, &config.paths.game_dir] {
                 fs::create_dir(dir).unwrap();
             }
-            fs::write(&config.paths.larp_exe, b"MZ\\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+            fs::write(&config.paths.larp_exe, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
             Self {
                 _temp: temp,
                 root,
@@ -908,7 +908,10 @@ mod tests {
         assert!(open_target(&f.config, "default").is_err());
         assert!(!game.join("mods").exists());
         f.config.paths.larp_exe = game.join("portable.exe");
-        fs::write(&f.config.paths.larp_exe, [])?;
+        fs::write(
+            &f.config.paths.larp_exe,
+            b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;",
+        )?;
         assert_eq!(open_target(&f.config, "default")?, game.join("mods"));
         Ok(())
     }
