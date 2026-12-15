@@ -8,7 +8,7 @@ fn fixture(root: &Path) -> Config {
     fs::create_dir_all(&game).unwrap();
     fs::create_dir_all(root.join("shader-replace")).unwrap();
     fs::write(game.join(GAME_EXE), "").unwrap();
-    fs::write(root.join("icebr.exe"), "").unwrap();
+    fs::write(root.join("icebr.exe"), b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
     Config {
         paths: config::Paths {
             larp_exe: root.join("icebr.exe"),
