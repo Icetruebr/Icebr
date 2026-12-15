@@ -263,7 +263,7 @@ impl Runner {
             ctx.mouse_override().as_deref(),
         ) {
             output.note(
-                "TrueKeys files detected. Selected game-window mouse input for this launch (LARP_MOUSE_RAW_THREAD=0).",
+                "TrueKeys files detected. Selected game-window mouse input for this launch (ICEBR_MOUSE_RAW_THREAD=0).",
             );
         }
         match kind {
