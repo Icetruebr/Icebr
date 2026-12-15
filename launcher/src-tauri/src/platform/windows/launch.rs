@@ -84,9 +84,9 @@ impl LaunchContext {
         changes
     }
     pub(crate) fn warp(&self) -> Option<std::ffi::OsString> {
-        std::env::var_os("LARP_WARP")
+        std::env::var_os("ICEBR_WARP").or_else(|| std::env::var_os("LARP_WARP"))
     }
     pub(crate) fn mouse_override(&self) -> Option<std::ffi::OsString> {
-        std::env::var_os("LARP_MOUSE_RAW_THREAD")
+        std::env::var_os("ICEBR_MOUSE_RAW_THREAD").or_else(|| std::env::var_os("LARP_MOUSE_RAW_THREAD"))
     }
 }
