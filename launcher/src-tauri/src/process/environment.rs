@@ -225,6 +225,8 @@ pub(super) fn build(
         if saved_bindings {
             config::validate_path("bindings", &paths.bindings)
                 .context("Key bindings file (Settings -> Keybinds)")?;
+            config::validate_bindings_target(&paths.game_dir, &paths.bindings)
+                .context("Key bindings file (Settings -> Keybinds)")?;
         }
         let bindings_file = if saved_bindings {
             Some(paths.bindings.clone())
