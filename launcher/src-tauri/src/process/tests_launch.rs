@@ -201,6 +201,7 @@ fn balanced_matches_play_manifest_inputs_without_play_side_effects() {
     let root = temp.path();
     let mut cfg = shader_config(root);
     cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.use_mfg_unlocker = true;
     let check = |cfg: &Config, keys: &[&str]| {
         let prep = prepare_command_for_adapter(cfg, root, Kind::Shaders, None).unwrap();
         assert!(prep.get_args().next().is_none());
@@ -267,6 +268,7 @@ fn balanced_respects_xess_and_tolerates_missing_play_only_files() {
     let mut cfg = shader_config(root);
     cfg.launch.prepare_mode = "balanced".into();
     cfg.launch.disable_native_mods = true;
+    cfg.launch.use_mfg_unlocker = true;
     cfg.launch.mfg_unlocker = root.join("missing.dll");
     fs::create_dir(root.join("streamline")).unwrap();
     fs::write(root.join("streamline/sl.interposer.dll"), b"marker").unwrap();
@@ -318,7 +320,7 @@ fn play_falls_back_only_for_missing_saved_bindings() {
             .and_then(|(_, v)| v.map(PathBuf::from))
             .unwrap()
     };
-    let default = game.join("bindings.ini");
+    let default = config.paths.data_dir.join("bindings.ini");
     assert_eq!(selected(&config), default);
     assert!(default.is_file() && !config.paths.bindings.exists());
     fs::write(&default, b"existing custom bindings").unwrap();
@@ -365,25 +367,19 @@ fn play_and_the_keybinds_tab_use_the_same_default_bindings_file() {
     let in_game = game.join("bindings.ini");
     let in_data = config.paths.data_dir.join("bindings.ini");
 
-    // A game folder that takes no bindings.ini (a folder of that name stands in
-    // for a read-only one): Play makes the defaults in the data folder, and the
-    // Keybinds tab edits them there.
+    // Default bindings always stay in ICEBR's private data directory.
     fs::create_dir(&in_game).unwrap();
     assert_eq!(play(), in_data);
     assert_eq!(tab(), in_data);
 
-    // The file in use stays in use once the game folder can be written again.
+    // A game-side file is not adopted or modified by ICEBR.
     fs::remove_dir(&in_game).unwrap();
     fs::write(&in_data, b"edited bindings").unwrap();
+    fs::write(&in_game, b"game-owned bindings").unwrap();
     assert_eq!(play(), in_data);
     assert_eq!(tab(), in_data);
-    assert!(!in_game.exists());
     assert_eq!(fs::read(&in_data).unwrap(), b"edited bindings");
-
-    // A file in the game folder comes first for both.
-    fs::write(&in_game, b"custom bindings").unwrap();
-    assert_eq!(play(), in_game);
-    assert_eq!(tab(), in_game);
+    assert_eq!(fs::read(&in_game).unwrap(), b"game-owned bindings");
 }
 
 #[test]
@@ -714,6 +710,10 @@ fn unreadable_mfg_settings_are_left_alone() {
             larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
+            ..Default::default()
+        },
+        launch: config::LaunchOptions {
+            use_mfg_unlocker: true,
             ..Default::default()
         },
         ..Default::default()
