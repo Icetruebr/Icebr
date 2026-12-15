@@ -17,7 +17,7 @@ import {
   type SegmentedOption,
 } from './controls'
 import { getLanguage, t } from './i18n'
-import { runtimePlan, vendor } from './runtimePlan'
+import { runtimePlan, supportsMfgUnlocker, vendor } from './runtimePlan'
 import { state } from './state'
 import { type Definition, type LaunchOptions, type Paths, type SetupCheck, type Values } from './types'
 import { esc, renderChoices, renderSwitch } from './ui'
@@ -175,7 +175,7 @@ function dlssFgStackState(): {
   }
   const dlssReady = ok('dlss')
   const streamlineReady = ok('streamline')
-  const mfgReady = ok('mfg')
+  const mfgReady = !supportsMfgUnlocker(state.hardware) || ok('mfg')
   const missingIds: string[] = []
   if (!dlssReady) missingIds.push('dlss')
   if (!streamlineReady) missingIds.push('streamline')
@@ -255,7 +255,8 @@ function getFieldDimState(key: string): { disabled: boolean; offHint?: string } 
     // Resolve Auto at click time so the generator and multiplier share one save.
     if (state.hardwarePending) return { disabled: true, offHint: t('Detecting…') }
   }
-  if (key === 'useMfgUnlocker') {
+  if (key === 'useMfgUnlocker' || key === 'mfgUnlocker') {
+    if (!supportsMfgUnlocker(state.hardware)) return { disabled: true, offHint: t('The compatibility unlocker is supported only on detected RTX 20/30/40 GPUs. RTX 50 uses the native DLSS Frame Generation path.') }
     if (fgOff) return { disabled: true, offHint: t('Turn on Frame Generation above to use MFG-Unlocker.') }
     if (gen === 'fsr' || gen === 'xess') return { disabled: true, offHint: t('Only used with DLSS Frame Generation.') }
   }

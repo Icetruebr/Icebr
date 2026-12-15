@@ -1,5 +1,11 @@
 import type { Hardware, Package } from './types'
 
+export function supportsMfgUnlocker(gpu?: Hardware): boolean {
+  // The compatibility unlocker is documented for RTX 20/30/40 only.
+  // Fail closed when the model is unknown or belongs to a newer generation.
+  return vendor(gpu) === 'nvidia' && /\\bRTX\\s*(?:20|30|40)\\d{2}\\b/i.test(gpu?.gpu ?? '')
+}
+
 export function vendor(gpu?: Hardware): 'nvidia' | 'amd' | 'intel' | 'unknown' {
   switch (gpu?.vendorId) {
     case 0x10de: return 'nvidia'
@@ -41,7 +47,7 @@ export function runtimePlan(packages: Package[], gpu: Hardware | undefined, sele
     wanted.add(fg)
     if (fg === 'dlss') {
       wanted.add('streamline')
-      if (selected.unlocker) wanted.add('mfg')
+      if (selected.unlocker && supportsMfgUnlocker(gpu)) wanted.add('mfg')
     }
   }
   const recommended = packages.filter(pkg => wanted.has(pkg.id))
