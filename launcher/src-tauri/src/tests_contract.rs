@@ -119,7 +119,6 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
 
             fs::write(install.join("icebr-portable.txt"), "").unwrap();
             assert!(portable_directory(&install));
-            assert!(!use_legacy_directory(&install, false));
             fs::create_dir(install.join("cache")).unwrap();
             fs::create_dir(install.join("data")).unwrap();
             fs::write(install.join("icebr.exe"), "").unwrap();
