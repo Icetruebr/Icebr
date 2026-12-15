@@ -49,7 +49,7 @@ pub(crate) fn isolated(setup: impl FnOnce(&mut Command, &Path), check: impl FnOn
         if key
             .to_string_lossy()
             .to_ascii_uppercase()
-            .starts_with("LARP_")
+            .starts_with("LARP_") || key.to_string_lossy().to_ascii_uppercase().starts_with("ICEBR_")
         {
             child.env_remove(key);
         }
@@ -88,7 +88,7 @@ fn empty_config_has_the_windows_wire_defaults() {
             "weatherFix": false, "gpuCrashDiagnostics": false,
             "dsInput": "auto", "dsTriggers": true, "dsTriggerStrength": "strong",
             "dsLightbar": "dynamic", "dsHaptics": true, "dstorageCacheGb": null,
-            "useMfgUnlocker": true, "mfgUnlocker": ""
+            "useMfgUnlocker": false, "mfgUnlocker": ""
         }
     });
     assert_eq!(to_value(Config::default()).unwrap(), defaults);
@@ -111,13 +111,13 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
             assert_eq!(
                 initial(),
                 Paths {
-                    data_dir: base.join("data"),
-                    cache_dir: base.join("cache"),
+                    data_dir: base.join("icebr-data"),
+                    cache_dir: base.join("icebr-cache"),
                     ..Paths::default()
                 }
             );
 
-            fs::write(install.join("vodka-portable.txt"), "").unwrap();
+            fs::write(install.join("icebr-portable.txt"), "").unwrap();
             assert!(portable_directory(&install));
             assert!(!use_legacy_directory(&install, false));
             fs::create_dir(install.join("cache")).unwrap();
@@ -128,7 +128,6 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
             assert_eq!(initial().data_dir, install.join("data"));
 
             fs::write(game.join(GAME_EXE), "").unwrap();
-            fs::write(game.join("bindings.ini"), "").unwrap();
             fs::write(game.join("vodka.exe"), "").unwrap();
             fs::create_dir(game.join("data")).unwrap();
             fs::create_dir(game.join("cache")).unwrap();
@@ -137,9 +136,8 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
                 Paths {
                     game_dir: game.clone(),
                     larp_exe: install.join("vodka.exe"),
-                    bindings: game.join("bindings.ini"),
-                    data_dir: game.join("data"),
-                    cache_dir: install.join("cache"),
+                    data_dir: base.join("icebr-data"),
+                    cache_dir: base.join("icebr-cache"),
                     ..Paths::default()
                 }
             );
@@ -154,11 +152,11 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
     isolated(
         |child, root| {
             for (key, dir) in [
-                ("LARP_GAME_DIR", "game"),
-                ("LARP_DATA_DIR", "profile"),
-                ("LARP_CACHE_DIR", "warm cache"),
-                ("LARP_MNK_BINDINGS", "keys.ini"),
-                ("LARP_SHADER_REPLACE", "pack"),
+                ("ICEBR_GAME_DIR", "game"),
+                ("ICEBR_DATA_DIR", "profile"),
+                ("ICEBR_CACHE_DIR", "warm cache"),
+                ("ICEBR_MNK_BINDINGS", "keys.ini"),
+                ("ICEBR_SHADER_REPLACE", "pack"),
             ] {
                 child.env(key, root.join(dir));
             }

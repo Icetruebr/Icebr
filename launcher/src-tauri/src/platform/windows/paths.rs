@@ -103,13 +103,10 @@ pub(crate) fn base_dir(
     fallback: impl FnOnce() -> anyhow::Result<PathBuf>,
 ) -> anyhow::Result<PathBuf> {
     use crate::{portable_directory, use_legacy_directory};
-    let legacy = Path::new("F:/UserData/icebr-launcher");
     let portable = launcher.parent().map(Path::to_owned)
         .filter(|dir| portable_directory(dir));
     let base = if let Some(dir) = portable {
         dir
-    } else if use_legacy_directory(legacy, cfg!(debug_assertions)) {
-        legacy.to_owned()
     } else {
         fallback()?
     };

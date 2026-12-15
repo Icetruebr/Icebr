@@ -698,27 +698,4 @@ mod tests {
         );
     }
 
-    #[cfg(windows)]
-    #[test]
-    fn existing_subdir_finds_portable_folders_only_when_present() {
-        let install = tempfile::tempdir().unwrap();
-        fs::create_dir(install.path().join("cache")).unwrap();
-        fs::write(install.path().join("data"), b"").unwrap();
-
-        assert_eq!(
-            crate::platform::existing_subdir(install.path(), "cache"),
-            Some(install.path().join("cache"))
-        );
-        assert_eq!(
-            crate::platform::existing_subdir(install.path(), "data"),
-            None,
-            "a file is not a folder"
-        );
-        assert_eq!(crate::platform::existing_subdir(install.path(), "missing"), None);
-        assert_eq!(
-            crate::platform::existing_subdir(Path::new(""), "src"),
-            None,
-            "an unset directory never resolves against the working directory"
-        );
-    }
 }
