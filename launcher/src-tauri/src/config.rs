@@ -560,6 +560,12 @@ fn check_runner_names(path: &Path, resolved: Option<&Path>) -> Result<()> {
             );
         }
     }
+    if let Some(resolved) = resolved {
+        ensure!(
+            resolved.file_name().is_some_and(|name| name.eq_ignore_ascii_case("icebr.exe")),
+            "Select the ICEBR runtime executable (icebr.exe) in Settings → Folders."
+        );
+    }
     if let Some(given) = resolved
         && let Ok(current) = env::current_exe().and_then(|p| p.canonicalize())
     {
@@ -682,12 +688,14 @@ mod tests {
     fn runner_check_uses_both_selected_and_resolved_names() {
         let alias = Path::new("custom-runner.exe");
         let game = Path::new(GAME_EXE);
-        let launcher = Path::new("VODKA-Launcher.exe");
+        let launcher = Path::new("ICEBR-Launcher.exe");
         assert!(check_runner_names(alias, Some(game)).is_err());
         assert!(check_runner_names(game, Some(alias)).is_err());
         assert!(check_runner_names(alias, Some(launcher)).is_err());
         assert!(check_runner_names(launcher, None).is_err());
-        assert!(check_runner_names(alias, Some(Path::new("vodka.exe"))).is_ok());
+        assert!(check_runner_names(alias, Some(Path::new("icebr.exe"))).is_ok());
+        assert!(check_runner_names(alias, Some(Path::new("vodka.exe"))).is_err());
+        assert!(check_runner_names(alias, Some(Path::new("larp.exe"))).is_err());
     }
 
     #[test]
