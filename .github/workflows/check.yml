@@ -1,6 +1,9 @@
 name: Windows checks
 
 on:
+  push:
+    branches:
+      - gta6-optimization
   pull_request:
     paths-ignore:
       - '**/*.md'
@@ -18,7 +21,7 @@ concurrency:
 jobs:
   check:
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         shell: powershell
@@ -37,3 +40,14 @@ jobs:
         run: npm install --global pnpm@11.21.0
       - name: Check runtime and launcher
         run: .\scripts\check.ps1
+      - name: Build ICEBR Windows x64 portable release
+        run: .\scripts\build-release.ps1 -SkipInstaller
+      - name: Upload validated ICEBR Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: icebr-win64-${{ github.sha }}
+          path: |
+            dist/icebr-win64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
