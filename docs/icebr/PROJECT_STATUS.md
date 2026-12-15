@@ -51,6 +51,33 @@ Previous VODKA observations from the user: roughly 20–25 native FPS and 45–6
 
 These are source changes only. They are not yet proven to compile or work end-to-end. In particular, confirm how the launcher passes data/cache paths to the runtime: upstream runtime may still read `LARP_DATA_DIR` and `LARP_CACHE_DIR`, so the launcher must bridge ICEBR-owned paths to the runtime's expected interface or the runtime must be changed consistently.
 
+
+## Independent implementation update — 2026-12-14
+
+The following source changes are now committed on `gta6-optimization`:
+
+- Added an embedded `ICEBR-RUNTIME-ID` marker and made runner validation reject executables without it.
+- Removed automatic discovery and migration to `vodka.exe` / `larp.exe`.
+- Renamed Windows runtime, launcher, package, installer, and build identifiers to ICEBR.
+- Updated Linux packaging and CI references to the ICEBR executable names.
+- Added canonical path collision checks to keep ICEBR data/cache away from VODKA's known legacy state, the game directory, and the runtime directory.
+- Made Play and shader preparation explicitly pass ICEBR's data directory to the runtime; shader preparation no longer silently falls back to legacy defaults.
+- Removed the automatic NVIDIA driver-profile probe from normal gameplay. The profile operation remains an explicit user action.
+- Confirmed the backup implementation has no automatic retention/pruning routine; backups are retained until the user manages them.
+- Disabled the legacy publisher that pushed releases to the upstream VODKA mirror.
+- Updated the README to state that ICEBR is still a development build and has no validated public release.
+
+### Validation status
+
+These are source-level changes only. The current editing environment has no Rust/Cargo toolchain or PowerShell, and no Windows build or gameplay test has been completed. Tests were added/updated but have not been executed here. Do not install this branch into the user's game/VODKA folders yet.
+
+Immediate validation work:
+1. Review the complete branch diff for accidental regressions and stale names.
+2. Run `cargo fmt --check`, Rust tests, frontend checks, and `scripts/check.ps1` on Windows.
+3. Verify the release script produces both ICEBR executables and the installer.
+4. Test runner identity rejection, VODKA path collision rejection, and side-by-side state isolation using disposable folders.
+5. Only then run the game and benchmark against the untouched VODKA installation.
+
 ## Not yet completed / not yet proven
 
 - [ ] Full audit of launcher-to-runtime process launch and environment propagation.

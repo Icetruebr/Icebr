@@ -2,6 +2,11 @@
 
 This roadmap is gated: do not start a later phase by assuming an earlier phase passed. A checked box requires evidence (test output, source audit, or reproducible manual result).
 
+
+## Current work note — 2026-12-14
+
+Source-level identity and path-isolation work has started on the branch, including the runtime marker, ICEBR executable/package names, VODKA collision checks, shader-preparation data-path enforcement, and explicit-only NVIDIA driver-profile changes. These items remain **unvalidated** until the Windows build and test gates in Phase 2 pass. Do not check off an exit gate based only on source edits.
+
 ## Phase 0 — Baseline and project safety
 
 - [x] Pin VODKA v0.7.3 and its upstream commit.
