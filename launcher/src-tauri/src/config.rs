@@ -36,7 +36,7 @@ pub struct Paths {
     pub cache_dir: PathBuf,
     pub bindings: PathBuf,
     pub shader_replace: PathBuf,
-    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside vodka.exe.
+    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside icebr.exe.
     pub mods_dir: PathBuf,
 }
 
@@ -493,7 +493,7 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
                     && path
                         .extension()
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("exe")),
-                "Check the VODKA core in Settings → Folders."
+                "Select the ICEBR runtime in Settings → Folders."
             );
             validate_runner_target(path)?;
         }
@@ -541,6 +541,18 @@ pub fn migrate_core_exe(_: &mut Paths, _: Option<&Path>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runner_requires_the_embedded_icebr_identity() {
+        let dir = tempfile::tempdir().unwrap();
+        let foreign = dir.path().join("vodka.exe");
+        fs::write(&foreign, b"MZ\0VODKA-BUILD-ID:foreign;").unwrap();
+        assert!(validate_runner_target(&foreign).is_err());
+
+        let icebr = dir.path().join("icebr.exe");
+        fs::write(&icebr, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;").unwrap();
+        assert!(validate_runner_target(&icebr).is_ok());
+    }
 
     #[test]
     fn runner_check_uses_both_selected_and_resolved_names() {
