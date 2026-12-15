@@ -85,7 +85,7 @@ def smoke(args, base):
             path.write_bytes(b"fixture")
     version = json.loads((ROOT / "launcher/package.json").read_text())["version"]
     (stage / "icebr.exe").write_bytes(
-        f"MZ\\0ICEBR-RUNTIME-ID;{version};ICEBR-BUILD-ID:{args.build_id};".encode()
+        f"MZ\0ICEBR-RUNTIME-ID;{version};ICEBR-BUILD-ID:{args.build_id};".encode()
     )
     (stage / "shader-replace").mkdir()
     (stage / "shader-replace/1234567890abcdef.pixel.dxil").write_bytes(b"fixture")
