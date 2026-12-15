@@ -153,7 +153,7 @@ fn check_dir(dir: &Path) -> Result<bool> {
 
 fn runner(config: &Config) -> Result<&Path> {
     let exe = &config.paths.larp_exe;
-    let dir = exe.parent().context("Choose the VODKA core in Settings → Folders first.")?;
+    let dir = exe.parent().context("Select the ICEBR runtime in Settings → Folders first.")?;
     ensure!(
         check_dir(dir)?
             && exe
@@ -238,7 +238,7 @@ pub fn validate_extra_dir(config: &Config, path: &Path) -> Result<PathBuf> {
         }
     }
     let in_foreign_install = resolved.ancestors().any(|dir| {
-        ["vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
+        ["icebr.exe", "icebr-launcher.exe", "vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
             .iter()
             .any(|name| dir.join(name).is_file())
     });
@@ -260,7 +260,7 @@ pub fn validate_extra_dir(config: &Config, path: &Path) -> Result<PathBuf> {
                 .iter()
                 .any(|p| inside(p))
             && !config.launch.mfg_unlocker.parent().is_some_and(inside),
-        "Choose a dedicated mods folder outside VODKA/LARP installations, runtime, data and system folders"
+        "Choose a dedicated mods folder outside ICEBR/LARP installations, runtime, data and system folders"
     );
     ensure!(
         (is_default || (!inside(&paths.game_dir) && !runner_dir.is_some_and(inside)))
@@ -974,12 +974,12 @@ mod tests {
     }
 
     #[test]
-    fn custom_mods_folder_inside_vodka_install_is_rejected() -> Result<()> {
+    fn custom_mods_folder_inside_icebr_install_is_rejected() -> Result<()> {
         let f = Fixture::new();
-        let foreign = f._temp.path().join("VODKA");
+        let foreign = f._temp.path().join("ICEBR");
         let mods = foreign.join("mods");
         fs::create_dir_all(&mods)?;
-        fs::write(foreign.join("vodka.exe"), b"foreign runtime")?;
+        fs::write(foreign.join("icebr.exe"), b"foreign runtime")?;
         assert!(validate_extra_dir(&f.config, &mods).is_err());
         Ok(())
     }
