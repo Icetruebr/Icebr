@@ -891,6 +891,7 @@ mod tests {
 
     fn update_package() -> install::Package {
         const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
+        const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
         let mut zip = zip::ZipWriter::new(tempfile::tempfile().unwrap());
         for name in ["icebr.exe", "icebr-launcher.exe"] {
             zip.start_file(name, SimpleFileOptions::default()).unwrap();
@@ -1005,7 +1006,7 @@ mod tests {
             let base = dir.path();
             let current = base.join("portable.exe");
             let config = base.join("launcher-config.json");
-            let runner = base.join("separate/larp.exe");
+            let runner = base.join("separate/icebr.exe");
             let core = runner.with_file_name("icebr.exe");
             let launcher = runner.with_file_name("icebr-launcher.exe");
             fs::create_dir(base.join("separate")).unwrap();
@@ -1039,7 +1040,7 @@ mod tests {
             assert_eq!(error.to_string(), "synthetic launch failure");
             unchanged();
             assert!(!core.exists());
-            assert_eq!(fs::read(&runner).unwrap(), b"legacy");
+            assert_eq!(fs::read(&runner).unwrap(), RUNTIME);
             assert_eq!(fs::read(&current).unwrap(), b"portable");
             assert_eq!(fs::read(&launcher).unwrap(), b"old launcher");
             assert!(!append_suffix(&current, ".old").exists());
@@ -1438,9 +1439,7 @@ mod tests {
             "https://objects.githubusercontent.com/abc/icebr-win64.zip"
         ));
         assert!(!allowed_update_url("http://github.com/Icetruebr/Icebr"));
-        assert!(allowed_update_url(
-            "https://git.gtahub.st/attachments/0b5a598c-ceb8-453a-b96b-795148bcf850"
-        ));
+        assert!(!allowed_update_url("https://git.gtahub.st/attachments/0b5a598c-ceb8-453a-b96b-795148bcf850"));
         assert!(!allowed_update_url("https://git.gtahub.st.evil.example/x.zip"));
         assert!(!allowed_update_url("https://evil.example.com/icebr-win64.zip"));
     }
@@ -1448,11 +1447,11 @@ mod tests {
     /// Network: `cargo test -- --ignored mirror_release_is_usable`.
     #[test]
     #[ignore]
-    fn mirror_release_is_usable() {
+    fn official_fallback_release_is_usable() {
         let info = check_source(Source::Mirror).expect("mirror answers");
-        assert_eq!(info.source, "git.gtahub.st");
+        assert_eq!(info.source, "GitHub fallback");
         assert!(info.asset_url.as_deref().is_some_and(allowed_update_url));
         assert!(info.checksums_url.as_deref().is_some_and(allowed_update_url));
-        println!("mirror latest v{} {:?}", info.latest_version, info.asset_url);
+        println!("ICEBR fallback latest v{} {:?}", info.latest_version, info.asset_url);
     }
 }

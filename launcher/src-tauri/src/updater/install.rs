@@ -508,6 +508,8 @@ mod tests {
 
     const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
 
+    const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
+
     fn package() -> Package {
         Package {
             entries: vec![
@@ -656,7 +658,7 @@ mod tests {
     fn rollback_keeps_a_recreated_retired_file_and_the_original() {
         let root = tempfile::tempdir().unwrap();
         let dest = root.path().join("shader.dxil");
-        fs::write(&dest, b"original").unwrap();
+        fs::write(&dest, RUNTIME).unwrap();
         let mut journal = Journal {
             backups: tempfile::tempdir_in(root.path()).unwrap(),
             changed: Vec::new(),
@@ -749,7 +751,7 @@ mod tests {
         let current = launcher_dir.join("icebr-launcher.exe");
         let previous = b"MZ...ICEBR-BUILD-ID:123456789abc-20261212000000;launcher-config.json";
         fs::write(&current, previous).unwrap();
-        fs::write(&core, b"original").unwrap();
+        fs::write(&core, RUNTIME).unwrap();
         let mut locks = None;
         let error = apply(package(), root, Some(&current), |_| {
             let locked = if lock_original {

@@ -168,7 +168,7 @@ pub fn previous_releases() -> Result<Vec<UpdateInfo>> {
 pub(super) fn build_stamp(exe: &[u8]) -> Result<&[u8]> {
     ensure!(exe.starts_with(b"MZ"), "Not a ICEBR executable");
     let mut stamp = None;
-    for (offset, _) in exe.iter().enumerate().filter(|(_, b)| **b == b'V') {
+    for (offset, _) in exe.iter().enumerate().filter(|(_, b)| **b == b'I') {
         let Some(id) = exe[offset..]
             .strip_prefix(b"ICEBR-BUILD-ID:")
             .and_then(|tail| tail.get(..28))
@@ -286,7 +286,7 @@ mod tests {
     }
 
     #[test]
-    fn mirror_must_match_requested_tag_and_all_urls() {
+    fn fallback_must_match_requested_tag_and_all_urls() {
         let mirror = Source::Mirror;
         let tag = "v0.5.0";
         assert!(info(mirror, fixture(mirror, tag), Some(tag)).is_ok());
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     #[ignore = "Live read-only request to both release hosts"]
-    fn official_history_and_mirror_tags_are_usable() {
+    fn official_history_and_fallback_tags_are_usable() {
         for source in [Source::GitHub] {
             let history = list(source).unwrap();
             let first = history.first().expect("no eligible versions");
