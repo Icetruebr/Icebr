@@ -40,38 +40,50 @@ def close_window(window):
 
 
 def run(binary, cwd, env, ready):
-    with subprocess.Popen([binary, *(["--play"] if ready else [])], env=env, cwd=cwd) as child:
-        try:
-            deadline = time.monotonic() + 45
-            while time.monotonic() < deadline:
-                if ready and ready.exists():
-                    ready.with_suffix(".ack").touch()
-                    break
-                if child.poll() is not None:
-                    raise RuntimeError(f"Launcher exited before readiness ({child.returncode})")
-                # Wait for the shared webview to request setup via IPC. A blank
-                # GTK window alone does not prove the frontend initialized.
-                if not ready and (Path(env["HOME"]) / "ui-check").exists():
-                    info = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
-                    found = re.findall(r'^\s*(0x[0-9a-f]+) "ICEBR":', info, re.M)
-                    for window in found:
-                        prop = subprocess.check_output(["xprop", "-id", window, "_NET_WM_PID"], text=True)
-                        if prop.strip().endswith(f"= {child.pid}"):
-                            close_window(int(window, 16))
-                            break
-                    else:
-                        time.sleep(0.1)
-                        continue
-                    break
-                time.sleep(0.1)
-            else:
-                raise RuntimeError("Timed out waiting for launcher readiness")
-            if child.wait(timeout=20) != 0:
-                raise RuntimeError("Launcher failed to shut down cleanly")
-        finally:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
+    log = cwd / ("quick-play.log" if ready else "window.log")
+    with log.open("w") as output:
+        with subprocess.Popen([binary, *(["--play"] if ready else [])], env=env, cwd=cwd,
+                              stdout=output, stderr=subprocess.STDOUT) as child:
+            try:
+                deadline = time.monotonic() + 45
+                while time.monotonic() < deadline:
+                    if ready and ready.exists():
+                        ready.with_suffix(".ack").touch()
+                        break
+                    if child.poll() is not None:
+                        output.flush()
+                        raise RuntimeError(
+                            f"Launcher exited before readiness ({child.returncode}): {log.read_text(errors='replace')}"
+                        )
+                    # Wait for the shared webview to request setup via IPC. A blank
+                    # GTK window alone does not prove the frontend initialized.
+                    if not ready and (Path(env["HOME"]) / "ui-check").exists():
+                        info = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
+                        found = re.findall(r'^\s*(0x[0-9a-f]+) "ICEBR":', info, re.M)
+                        for window in found:
+                            prop = subprocess.check_output(["xprop", "-id", window, "_NET_WM_PID"], text=True)
+                            if prop.strip().endswith(f"= {child.pid}"):
+                                close_window(int(window, 16))
+                                break
+                        else:
+                            time.sleep(0.1)
+                            continue
+                        break
+                    time.sleep(0.1)
+                else:
+                    output.flush()
+                    args_log = Path(env["HOME"]) / "umu-args.log"
+                    details = args_log.read_text(errors="replace") if args_log.exists() else "fake umu-run was not reached"
+                    raise RuntimeError(
+                        f"Timed out waiting for launcher readiness; fake runner: {details}; launcher output: {log.read_text(errors='replace')}"
+                    )
+                if child.wait(timeout=20) != 0:
+                    output.flush()
+                    raise RuntimeError(f"Launcher failed to shut down cleanly: {log.read_text(errors='replace')}")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
 
 
 def smoke(args, base):
@@ -118,6 +130,9 @@ def smoke(args, base):
     (tools / "proton").write_text("#!/bin/sh\nexit 99\n")
     (tools / "umu-run").write_text("""#!/bin/bash
 set -eu
+printf 'argv:' > "$HOME/umu-args.log"
+printf ' %q' "$@" >> "$HOME/umu-args.log"
+printf '\nLARP_LOG_FILE=%s\n' "$LARP_LOG_FILE" >> "$HOME/umu-args.log"
 [[ $1 == *'\\icebr.exe' && $2 == run && $3 == *'\\fixture.exe' && $4 == --execute ]]
 [[ $LARP_LOG_FILE == *'\\icebr\\last-run.log' ]]
 touch "$HOME/ready"
