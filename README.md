@@ -1,6 +1,6 @@
 # ICEBR
 
-<badge color="warning">Development build — not yet validated for gameplay</badge>
+**Development build — not yet validated for gameplay.**
 
 ICEBR is an independent Windows launcher/runtime fork for GTA VI, based on **VODKA v0.7.3**. It is being developed as a real launcher and runtime, not a visual-only rebrand. The project keeps its own executable identity, configuration, data, cache, logs, and installer.
 
@@ -32,7 +32,7 @@ For a per-user Windows installation, download `VODKA-Setup.exe` and `SHA256SUMS.
 
 For a portable installation, download `vodka-win64.zip` and `SHA256SUMS.txt` from the same release. Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`, then extract the ZIP to a writable folder outside your game directory.
 
-To keep launcher settings beside the executable, create an empty file named `vodka-portable.txt` next to `icebr-launcher.exe` before first launch. Existing saves and settings stay where they are.
+To keep launcher settings beside the executable, create an empty file named `vodka-portable.txt` next to `vodka-launcher.exe` before first launch. Existing saves and settings stay where they are.
 
 New installations follow the Windows display language. Choose **Settings → Game & Paths → Launcher Language** to switch languages or return to **System Default**. This setting only changes the launcher. The game has its own text and subtitle setting.
 
@@ -73,7 +73,7 @@ $env:LARP_FRAME_RATE = '60'
 .\icebr.exe run 'F:\Games\Xbox Series Title\game_scarlett_master.exe' --execute --console series-s
 ```
 
-Run `.\icebr.exe config` to see the active data and cache paths. On Windows they default to `%LOCALAPPDATA%\larp\data` and `%LOCALAPPDATA%\larp\cache`. If a `data` or `cache` folder already exists beside `icebr.exe`, as in a portable installation, that folder is used instead, and the launcher picks it up on first run too. Set `LARP_DATA_DIR` and `LARP_CACHE_DIR` to use other locations outside the source checkout.
+Run `.\icebr.exe config` to see the active data and cache paths. On Windows they default to `%LOCALAPPDATA%\larp\data` and `%LOCALAPPDATA%\larp\cache`. If a `data` or `cache` folder already exists beside `vodka.exe`, as in a portable installation, that folder is used instead, and the launcher picks it up on first run too. Set `LARP_DATA_DIR` and `LARP_CACHE_DIR` to use other locations outside the source checkout.
 
 ### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
 
@@ -117,7 +117,7 @@ For command-line use, `LARP_MODS_DIR` adds a search folder and `LARP_NO_MODS=1` 
 
 ### Ultrawide (built-in VI-Ultrawide)
 
-Turn on **Ultrawide** in the launcher's Graphics page (or set `LARP_ULTRAWIDE=1`) to play at your monitor's own resolution: 21:9, 32:9 or any other shape, with the HUD and menus laid out for it and the loading art fitted. It is [VI-Ultrawide](https://github.com/outcome/VI-Ultrawide) by **outcome**, built into `icebr.exe` (no `dxgi.dll` needed). Its options (a fixed `res_x`/`res_y` instead of the monitor's, `fov_scale`, `hud_scale`, `disable_upscaling`, ...) are in `ultrawide\uw-options.ini` beside `icebr.exe`, created on the first start with it on. Off by default; 16:9 players need nothing.
+Turn on **Ultrawide** in the launcher's Graphics page (or set `LARP_ULTRAWIDE=1`) to play at your monitor's own resolution: 21:9, 32:9 or any other shape, with the HUD and menus laid out for it and the loading art fitted. It is [VI-Ultrawide](https://github.com/outcome/VI-Ultrawide) by **outcome**, built into `icebr.exe` (no `dxgi.dll` needed). Its options (a fixed `res_x`/`res_y` instead of the monitor's, `fov_scale`, `hud_scale`, `disable_upscaling`, ...) are in `ultrawide\uw-options.ini` beside `vodka.exe`, created on the first start with it on. Off by default; 16:9 players need nothing.
 
 **Ultrawide and 16:10 monitors** — Choose **3440×1440** or a 16:10 size under **Resolution**, or set `LARP_RESOLUTION` to a preset such as `3440x1440`. These presets use VI-Ultrawide’s resolution, aspect ratio and UI fixes automatically, even with the Ultrawide toggle off. They ignore `uw-options.ini`. To return to a standard mode, turn off Ultrawide and choose Default or a 16:9 resolution.
 
@@ -201,7 +201,7 @@ In addition to Sprints 1–8 (which cut D3D12 command-list submissions from **15
 To pre-translate shaders into the active `LARP_CACHE_DIR\shaders` cache before launching (also integrated into the GUI launcher):
 
 ```powershell
-.\icebr.exe prepare-shaders 'F:\Games\Xbox Series Title' --pipelines
+.\vodka.exe prepare-shaders 'F:\Games\Xbox Series Title' --pipelines
 ```
 
 Choose **Settings → Advanced → Shader preparation**. **Full** is the launcher default. **Balanced** prepares compute shaders and graphics shaders used in previous draws. **Fast** translates shaders without preparing pipelines. On the command line, use `--prepare-mode full`, `--prepare-mode balanced` or `--prepare-mode fast`. The CLI defaults to Fast. The existing `--pipelines` flag selects Full and cannot be combined with `--prepare-mode`.
@@ -247,7 +247,7 @@ Run checks from the repository root in PowerShell. The launcher check installs t
 .\scripts\tests\build-release.ps1     # Temporary packaging fixtures
 ```
 
-Keep `shader-replace` beside `icebr.exe` when moving a build. If you use a custom Cargo target directory, build with that directory selected to stage the matching shaders. You can also point `LARP_SHADER_REPLACE` to an existing compiled shader folder.
+Keep `shader-replace` beside `vodka.exe` when moving a build. If you use a custom Cargo target directory, build with that directory selected to stage the matching shaders. You can also point `LARP_SHADER_REPLACE` to an existing compiled shader folder.
 
 Keep Cargo build outputs separate for each checkout. Sharing a target directory between checkouts can reuse stale binaries. Cargo's registry cache can still be shared. Replacement shaders compile with up to four DXC workers. Use `cargo build -j 1` to compile them serially.
 
@@ -257,7 +257,7 @@ To package a clean checkout, run the release script. For a local test build with
 .\scripts\build-release.ps1
 ```
 
-The script builds `icebr.exe` with `-C target-cpu=x86-64-v3` and bundles it with `icebr-launcher.exe` and the replacement shaders. It writes the portable folder, ZIP, installer and checksums under `dist\`. Use `-SkipInstaller` for a portable build. This also removes any previous installer from `dist\`. Use `-TargetDir` for a dedicated Cargo output directory or `-SkipBuild` to repackage an existing compatible release build. Extract the resulting ZIP outside the checkout and follow the quick start.
+The script builds `vodka.exe` with `-C target-cpu=x86-64-v3` and bundles it with `vodka-launcher.exe` and the replacement shaders. It writes the portable folder, ZIP, installer and checksums under `dist\`. Use `-SkipInstaller` for a portable build. This also removes any previous installer from `dist\`. Use `-TargetDir` for a dedicated Cargo output directory or `-SkipBuild` to repackage an existing compatible release build. Extract the resulting ZIP outside the checkout and follow the quick start.
 
 ## License and credits
 
