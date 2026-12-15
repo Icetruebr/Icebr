@@ -134,3 +134,7 @@ Commits in this update:
 - `09d0187b6f1b73bcff7125ee8b2b4942a2a75971`, `68bb37cfd2b6601ef2d92a4361e5797dec1d6459`, `28e68acb9ed62734c321501268141fff5742062f` — isolate keyboard/mouse bindings fallback and update comments.
 
 These are source-level reviews and edits only. No Rust tests, Windows build, launcher execution, or game benchmark has been run. Remaining path audit still needs to cover settings, logs, temporary files, all mod paths, and every runtime write path.
+
+- The runtime keyboard/mouse module no longer falls back to `%LOCALAPPDATA%\\larp\\bindings.ini`; it uses the ICEBR data directory or `%LOCALAPPDATA%\\icebr\\bindings.ini`. Explicit custom bindings remain supported.
+- Removed the obsolete Tauri `import_saves` command and its registration. The frontend uses only the preview/confirmation-based `preview_save_import` + `import_save_slots` flow. The internal legacy helper remains for existing unit coverage but is no longer exposed as a frontend command.
+- Relevant commits: `68bb37cfd2b6601ef2d92a4361e5797dec1d6459`, `28e68acb9ed62734c321501268141fff5742062f`, `9805bbdac9f97b014951d0cc864275cbf042bee1`, `f21f448560c6cefc71da270ce3dd9f5cd08cfbc3`.
