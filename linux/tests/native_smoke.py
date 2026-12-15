@@ -83,11 +83,13 @@ def smoke(args, base):
             shutil.copyfile(ROOT / name, path)
         else:
             path.write_bytes(b"fixture")
-    (stage / "icebr.exe").write_bytes(f"ICEBR-BUILD-ID:{args.build_id};".encode())
+    version = json.loads((ROOT / "launcher/package.json").read_text())["version"]
+    (stage / "icebr.exe").write_bytes(
+        f"MZ\\0ICEBR-RUNTIME-ID;{version};ICEBR-BUILD-ID:{args.build_id};".encode()
+    )
     (stage / "shader-replace").mkdir()
     (stage / "shader-replace/1234567890abcdef.pixel.dxil").write_bytes(b"fixture")
     output = base / "icebr-linux-x86_64.tar.gz"
-    version = json.loads((ROOT / "launcher/package.json").read_text())["version"]
     package.package(stage, output, args.native, args.sha256, args.commit, version, args.build_id)
     with tarfile.open(output) as archive:
         # Only the allowlisted, freshly generated archive above is extracted.
