@@ -109,7 +109,7 @@ fn default_play_command() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let config = fixture(root);
-    assert_eq!(runtime_dir(&config.paths.larp_exe).unwrap(), root);
+    assert_eq!(runtime_dir(&config.paths.larp_exe).unwrap(), root.join("runner"));
     let child = action(&config, root, Kind::Play, false);
     assert_command(
         &child,
