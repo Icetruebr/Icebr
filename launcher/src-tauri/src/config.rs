@@ -1,7 +1,7 @@
 use std::{
     env, fs,
     io::Read,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 use anyhow::{Context, Result, ensure};
@@ -396,14 +396,20 @@ fn is_in_source_tree(path: &Path) -> bool {
 
 fn resolved_path(path: &Path) -> Result<PathBuf> {
     let mut cursor = path;
-    let mut missing = Vec::new();
     while !cursor.exists() {
-        missing.push(cursor.file_name().context("Invalid directory path")?.to_owned());
         cursor = cursor.parent().context("This drive does not exist")?;
     }
     let mut resolved = cursor.canonicalize()?;
-    for part in missing.iter().rev() {
-        resolved.push(part);
+    let suffix = path.strip_prefix(cursor)?;
+    for component in suffix.components() {
+        match component {
+            Component::Normal(part) => resolved.push(part),
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            Component::CurDir => {}
+            Component::Prefix(_) | Component::RootDir => {}
+        }
     }
     Ok(resolved)
 }
@@ -433,7 +439,7 @@ fn reject_vodka_state_collision(path: &Path) -> Result<()> {
             );
         }
     }
-    for dir in path.ancestors() {
+    for dir in target.ancestors() {
         if ["vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
             .iter()
             .any(|name| dir.join(name).is_file())
