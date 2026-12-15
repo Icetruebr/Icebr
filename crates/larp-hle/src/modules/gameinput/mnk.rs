@@ -3045,12 +3045,12 @@ mod tests {
     // Run in a child so the process-wide store and watcher use a private file.
     #[test]
     fn watch_external_saves() {
-        if std::env::var_os("VODKA_TEST_BINDINGS_CHILD").is_none() {
+        if std::env::var_os("ICEBR_TEST_BINDINGS_CHILD").is_none() {
             let path = std::env::temp_dir().join(format!("icebr-bindings-{}.ini", std::process::id()));
             save_atomic(&path, "MoveUp = W\n").unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "modules::gameinput::mnk::tests::watch_external_saves"])
-                .env("VODKA_TEST_BINDINGS_CHILD", &path)
+                .env("ICEBR_TEST_BINDINGS_CHILD", &path)
                 .env("LARP_MNK", "1")
                 .env("LARP_MNK_BINDINGS", &path)
                 .status()
@@ -3059,7 +3059,7 @@ mod tests {
             assert!(status.success());
             return;
         }
-        let path = PathBuf::from(std::env::var_os("VODKA_TEST_BINDINGS_CHILD").unwrap());
+        let path = PathBuf::from(std::env::var_os("ICEBR_TEST_BINDINGS_CHILD").unwrap());
         assert_eq!(path, PathBuf::from(std::env::var_os("LARP_MNK_BINDINGS").unwrap()));
         assert_eq!(path.parent(), Some(std::env::temp_dir().as_path()));
         let forward = || load_bindings().unwrap().axes[5].clone();
