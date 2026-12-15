@@ -24,7 +24,8 @@ impl LaunchContext {
         let mut cmd = command(&c.paths.larp_exe);
         cmd.current_dir(root);
         for (key, _) in std::env::vars_os() {
-            if crate::process::is_managed_larp_env(&key.to_string_lossy().to_ascii_uppercase()) {
+            let upper = key.to_string_lossy().to_ascii_uppercase();
+            if upper.starts_with("ICEBR_") || crate::process::is_managed_larp_env(&upper) {
                 cmd.env_remove(key);
             }
         }
