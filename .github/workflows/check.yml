@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check packaging with temporary release files
-        run: .\\scripts\\tests\\build-release.ps1
+        run: .\scripts\tests\build-release.ps1
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -39,9 +39,9 @@ jobs:
       - name: Install pnpm
         run: npm install --global pnpm@11.21.0
       - name: Check runtime and launcher
-        run: .\\scripts\\check.ps1
+        run: .\scripts\check.ps1
       - name: Build ICEBR Windows x64 portable release
-        run: .\\scripts\\build-release.ps1 -SkipInstaller
+        run: .\scripts\build-release.ps1 -SkipInstaller
       - name: Upload validated ICEBR Windows package
         uses: actions/upload-artifact@v4
         with:
