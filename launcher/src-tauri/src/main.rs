@@ -264,7 +264,7 @@ fn updater_success_rejects_late_operations_and_cannot_be_thawed_by_a_retry() {
 fn updater_runtime_install_keeps_operations_exclusive_and_settings_available() {
     let temp = tempfile::tempdir().unwrap();
     let state = Launcher::new(temp.path().to_owned());
-    let exe = state.base.join("vodka.exe");
+    let exe = state.base.join("icebr.exe");
     fs::write(&exe, b"fixture").unwrap();
     runtime_operation(&state, &exe, |_| {
         assert!(!*state.settings_io.try_lock().unwrap());
