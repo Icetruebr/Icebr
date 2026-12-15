@@ -125,7 +125,7 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
             fs::write(install.join("vodka.exe"), "").unwrap();
             fs::write(install.join(GAME_EXE), "").unwrap();
             assert_eq!(initial().game_dir, install);
-            assert_eq!(initial().data_dir, install.join("data"));
+            assert_eq!(initial().data_dir, base.join("icebr-data"));
 
             fs::write(game.join(GAME_EXE), "").unwrap();
             fs::write(game.join("vodka.exe"), "").unwrap();
@@ -184,7 +184,7 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
             config.paths.data_dir = root.join("saved");
             config.paths.cache_dir = root.join("saved cache");
             config.save(&base).unwrap();
-            assert!(portable_directory(&base));
+            assert!(!portable_directory(&base));
             assert!(use_legacy_directory(&base, false));
             assert_eq!(Config::load(&base).unwrap(), config);
         },

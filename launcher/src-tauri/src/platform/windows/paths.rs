@@ -102,7 +102,7 @@ pub(crate) fn base_dir(
     launcher: &Path,
     fallback: impl FnOnce() -> anyhow::Result<PathBuf>,
 ) -> anyhow::Result<PathBuf> {
-    use crate::{portable_directory, use_legacy_directory};
+    use crate::portable_directory;
     let portable = launcher.parent().map(Path::to_owned)
         .filter(|dir| portable_directory(dir));
     let base = if let Some(dir) = portable {
