@@ -1237,7 +1237,7 @@ fn resolve_bindings_path(
         candidates.push(dir.join("bindings.ini"));
     }
     if let Some(lad) = local_app_data {
-        candidates.push(lad.join("larp").join("bindings.ini"));
+        candidates.push(lad.join("bindings.ini"));
     }
     for cand in &candidates {
         if cand.is_file() {
@@ -1263,7 +1263,7 @@ fn resolve_bindings_path(
 fn fallback_base() -> Option<PathBuf> {
     std::env::var_os("LARP_DATA_DIR")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from))
+        .or_else(|| std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("icebr")))
 }
 
 fn configured_path() -> (PathBuf, bool) {
@@ -4912,6 +4912,11 @@ mod tests {
         assert_eq!(
             resolve_bindings_path(None, Some(&bin), Some(&lad)),
             (tmp.join("bindings.ini"), false)
+        );
+        // With no executable directory, the fallback is ICEBR's private data root.
+        assert_eq!(
+            resolve_bindings_path(None, None, Some(&lad)),
+            (lad.join("bindings.ini"), false)
         );
         // Dropping bindings.ini beside bin\larp.exe (old v2026.12.05 habit) is found automatically.
         std::fs::write(bin.join("bindings.ini"), "A = Shift\n").unwrap();
