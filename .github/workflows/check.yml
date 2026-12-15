@@ -24,7 +24,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 90
     env:
-      DXC: 'C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.22621.0\\x64\\dxc.exe'
+      DXC: 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\dxc.exe'
     defaults:
       run:
         shell: powershell
