@@ -150,7 +150,7 @@ async function savePath(key: keyof Paths | 'mfgUnlocker', value: string, edit?: 
       syncInput(key === 'mfgUnlocker' ? state.config.launch.mfgUnlocker : state.config.paths[key])
       return false
     }
-    // Without a chosen file, the bindings file follows the game and data folders.
+    // Without a chosen file, bindings stay in ICEBR's private data directory.
     const reloadBindings = key === 'bindings' || key === 'gameDir' ||
       (key === 'dataDir' && state.config.paths.bindings !== state.bindingsSource?.path)
     const invalidateBindings = () => {
