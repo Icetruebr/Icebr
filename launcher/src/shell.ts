@@ -675,7 +675,7 @@ function mountShell(): void {
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
           <div class="wordmark" data-tauri-drag-region aria-label="ICEBR launcher">
             <span class="wordmark-name" data-tauri-drag-region>ICEBR</span>
-            <span class="wordmark-by" data-tauri-drag-region>${tx('by skuza')}</span>
+            <span class="wordmark-by" data-tauri-drag-region>${tx('ICEBR Project')}</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${Object.entries(pages).map(
@@ -693,12 +693,12 @@ function mountShell(): void {
           </nav>
           <div class="rail-footer">
             <div class="rail-links">
-              <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" title="${tx('Join the ICEBR server on Fluxer')}">
-                <span class="rail-link-icon">${icons.fluxer}</span>
+              <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" title="${tx('Visit ICEBR on GitHub')}">
+                <span class="rail-link-icon">↗</span>
                 <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('ICEBR community')}</small></span>
               </button>
-              <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" title="${tx('Support ICEBR on Ko-fi')}">
-                <span class="rail-link-icon">${icons.kofi}</span>
+              <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" title="${tx('Support ICEBR on GitHub')}">
+                <span class="rail-link-icon">↗</span>
                 <span class="rail-link-text"><strong>${tx('Support ICEBR')}</strong><small>GitHub</small></span>
               </button>
             </div>

@@ -500,9 +500,9 @@ const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("sdk-license", "https://learn.microsoft.com/legal/windows-sdk/license"),
     ("releases", "https://github.com/Icetruebr/Icebr/releases"),
     ("report-issue", diagnostics::ISSUE_URL),
-    ("fluxer", "https://fluxer.gg/KWtkSeP9"),
-    ("kofi", "https://ko-fi.com/skuza"),
-    ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
+    ("fluxer", "https://github.com/Icetruebr/Icebr/issues"),
+    ("kofi", "https://github.com/Icetruebr/Icebr"),
+    ("larpcity-releases", "https://github.com/Icetruebr/Icebr/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
 ];
 
