@@ -912,6 +912,13 @@ mod tests {
             &f.config.paths.larp_exe,
             b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;",
         )?;
+        assert!(open_target(&f.config, "default").is_err());
+        assert!(!game.join("mods").exists());
+        f.config.paths.larp_exe = game.join("icebr.exe");
+        fs::write(
+            &f.config.paths.larp_exe,
+            b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;",
+        )?;
         assert_eq!(open_target(&f.config, "default")?, game.join("mods"));
         Ok(())
     }
