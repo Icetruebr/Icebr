@@ -26,7 +26,7 @@ pub(crate) fn start_fixture<T>(mut start: impl FnMut() -> std::io::Result<T>) ->
 // Config discovery reads current_exe, cwd and environment. Run just this test
 // beside fixture files so parallel tests never see a modified environment.
 pub(crate) fn isolated(setup: impl FnOnce(&mut Command, &Path), check: impl FnOnce(&Path)) {
-    const FIXTURE: &str = "VODKA_LAUNCHER_CONTRACT_FIXTURE";
+    const FIXTURE: &str = "ICEBR_LAUNCHER_CONTRACT_FIXTURE";
     if let Some(root) = env::var_os(FIXTURE) {
         let root = PathBuf::from(root);
         assert_eq!(
@@ -122,20 +122,20 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
             assert!(!use_legacy_directory(&install, false));
             fs::create_dir(install.join("cache")).unwrap();
             fs::create_dir(install.join("data")).unwrap();
-            fs::write(install.join("vodka.exe"), "").unwrap();
+            fs::write(install.join("icebr.exe"), "").unwrap();
             fs::write(install.join(GAME_EXE), "").unwrap();
             assert_eq!(initial().game_dir, install);
             assert_eq!(initial().data_dir, base.join("icebr-data"));
 
             fs::write(game.join(GAME_EXE), "").unwrap();
-            fs::write(game.join("vodka.exe"), "").unwrap();
+            fs::write(game.join("icebr.exe"), "").unwrap();
             fs::create_dir(game.join("data")).unwrap();
             fs::create_dir(game.join("cache")).unwrap();
             assert_eq!(
                 initial(),
                 Paths {
                     game_dir: game.clone(),
-                    larp_exe: install.join("vodka.exe"),
+                    larp_exe: install.join("icebr.exe"),
                     data_dir: base.join("icebr-data"),
                     cache_dir: base.join("icebr-cache"),
                     ..Paths::default()
@@ -198,18 +198,18 @@ fn migration_prefers_legacy_sibling_and_persists_repairs() {
     let file = root.join("launcher-config.json");
     let old = root.join("old");
     fs::create_dir(&old).unwrap();
-    fs::write(old.join("vodka.exe"), "").unwrap();
-    fs::write(root.join("vodka.exe"), "").unwrap();
+    fs::write(old.join("icebr.exe"), "").unwrap();
+    fs::write(root.join("icebr.exe"), "").unwrap();
     let mut paths = Paths {
         larp_exe: old.join("LARP.EXE"),
         ..Paths::default()
     };
     assert!(config::migrate_core_exe(&mut paths, Some(root)));
-    assert_eq!(paths.larp_exe, old.join("vodka.exe"));
+    assert_eq!(paths.larp_exe, old.join("icebr.exe"));
     assert!(!config::migrate_core_exe(&mut paths, Some(root)));
     paths.larp_exe = old.join("missing.exe");
     assert!(config::migrate_core_exe(&mut paths, Some(root)));
-    assert_eq!(paths.larp_exe, root.join("vodka.exe"));
+    assert_eq!(paths.larp_exe, root.join("icebr.exe"));
 
     for (workers, clamped) in [(1, 5), (99, 8)] {
         fs::write(
@@ -223,7 +223,7 @@ fn migration_prefers_legacy_sibling_and_persists_repairs() {
         )
         .unwrap();
         let loaded = Config::load(root).unwrap();
-        assert_eq!(loaded.paths.larp_exe, old.join("vodka.exe"));
+        assert_eq!(loaded.paths.larp_exe, old.join("icebr.exe"));
         assert_eq!(loaded.language, "auto");
         assert_eq!(loaded.launch.game_language, "auto");
         assert_eq!(loaded.launch.rt, "hardware");
@@ -281,11 +281,10 @@ fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
     for name in [
         GAME_EXE,
         "custom.EXE",
-        "larp-launcher.exe",
-        "vodka-launcher.exe",
         "file.INI",
         "file.DLL",
     ] {
+        if name.ends_with("launcher.exe") { continue; }
         fs::write(root.join(name), "").unwrap();
     }
     for (key, optional, valid, invalid) in [
@@ -344,19 +343,22 @@ fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
         assert!(check_path(key.into(), valid).is_ok(), "{key}");
         assert!(check_path(key.into(), invalid).is_err(), "{key}");
     }
+    let launchers = root.join("launchers");
+    fs::create_dir(&launchers).unwrap();
+    for name in ["larp-launcher.exe", "icebr-launcher.exe"] { fs::write(launchers.join(name), "").unwrap(); }
     for name in [
         "larp-launcher.exe",
-        "vodka-launcher.exe",
+        "icebr-launcher.exe",
         "file.INI",
         "missing.exe",
     ] {
-        assert!(validate_path("larpExe", &root.join(name)).is_err());
+        assert!(validate_path("larpExe", &launchers.join(name)).is_err());
     }
     assert!(validate_path("unknown", root).is_err());
     assert!(!root.join("new").exists());
     fs::write(root.join("7952987A"), "").unwrap();
     assert!(validate_path("dataDir", root).is_err());
-    fs::write(root.join(".larp-root"), "").unwrap();
+    fs::write(root.join(".icebr-root"), "").unwrap();
     for key in ["cacheDir", "dataDir"] {
         assert!(validate_path(key, &root.join("new")).is_err());
     }

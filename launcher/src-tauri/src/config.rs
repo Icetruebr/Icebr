@@ -391,7 +391,7 @@ pub fn absolute(path: &Path) -> Result<PathBuf> {
 }
 
 fn is_in_source_tree(path: &Path) -> bool {
-    path.ancestors().any(|dir| dir.join(".larp-root").is_file())
+    path.ancestors().any(|dir| dir.join(".icebr-root").is_file())
 }
 
 fn resolved_path(path: &Path) -> Result<PathBuf> {
@@ -440,7 +440,7 @@ fn reject_vodka_state_collision(path: &Path) -> Result<()> {
         }
     }
     for dir in target.ancestors() {
-        if ["vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
+        if ["icebr.exe", "icebr-launcher.exe", "vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
             .iter()
             .any(|name| dir.join(name).is_file())
         {
