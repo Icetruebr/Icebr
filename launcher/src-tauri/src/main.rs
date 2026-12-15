@@ -312,9 +312,9 @@ fn checked_bindings_target(
 ) -> Result<PathBuf> {
     let config = Config::load(&state.base)?;
     ensure!(
-        config.paths.game_dir == game_dir
-            && config.paths.data_dir == data_dir
-            && config.paths.bindings == bindings_path,
+        config.paths.game_dir.as_path() == game_dir
+            && config.paths.data_dir.as_path() == data_dir
+            && config.paths.bindings.as_path() == bindings_path,
         "Launcher folders changed. Reload the launcher before editing key bindings."
     );
     let target = bindings::resolve_path(bindings_path, game_dir, data_dir, &state.base);
