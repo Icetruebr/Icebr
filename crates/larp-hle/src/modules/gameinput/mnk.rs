@@ -1213,7 +1213,7 @@ struct LiveStore {
 }
 
 /// Resolves an existing `bindings.ini` (env override -> package root -> exe dir ->
-/// `%LOCALAPPDATA%\larp`), or picks where to auto-create one when none exists.
+/// ICEBR data directory), or picks where to auto-create one when none exists.
 fn resolve_bindings_path(
     env_path: Option<PathBuf>,
     exe_dir: Option<&Path>,
@@ -1245,7 +1245,7 @@ fn resolve_bindings_path(
         }
     }
     // None exist yet: prefer package root if `icebr.exe` lives in `bin\` beside
-    // `options.ini` or `series-x.cmd`, else beside `icebr.exe`, else `%LOCALAPPDATA%\larp`.
+    // `options.ini` or `series-x.cmd`, else beside `icebr.exe`, else ICEBR's private data directory.
     if let Some(root) = parent_root
         && (root.join("options.ini").is_file() || root.join("series-x.cmd").is_file())
     {
@@ -4902,7 +4902,7 @@ mod tests {
         assert!(!disabled.enabled);
 
         // Fallback path resolution checks package root, exe dir, and auto-create target.
-        let tmp = std::env::temp_dir().join(format!("larp-mnk-resolve-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("icebr-mnk-resolve-{}", std::process::id()));
         let bin = tmp.join("bin");
         let lad = tmp.join("lad");
         let _ = std::fs::remove_dir_all(&tmp);
