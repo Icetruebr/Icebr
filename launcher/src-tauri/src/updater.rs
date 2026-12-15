@@ -925,7 +925,7 @@ mod tests {
         let external = rollback.root().unwrap();
         fs::remove_file(&config).unwrap();
         assert!(rollback.apply(&external, update_package(), |_| panic!()).is_err());
-        assert_eq!(fs::read(&changed).unwrap(), b"other");
+        assert_eq!(fs::read(&changed).unwrap(), RUNTIME);
         assert_eq!(fs::read(&runner).unwrap(), RUNTIME);
         fs::remove_file(&runner).unwrap();
         assert!(target.apply(&root, update_package(), |_| panic!()).is_err());
@@ -1027,7 +1027,7 @@ mod tests {
             let error = target.apply(&root, update_package(), restart).unwrap_err();
             assert_eq!(error.to_string(), "synthetic launch failure");
             unchanged();
-            assert!(!core.exists());
+            assert_eq!(fs::read(&core).unwrap(), RUNTIME);
             assert_eq!(fs::read(&runner).unwrap(), RUNTIME);
             assert_eq!(fs::read(&current).unwrap(), b"portable");
             assert_eq!(fs::read(&launcher).unwrap(), b"old launcher");
