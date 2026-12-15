@@ -80,10 +80,15 @@ fn icebr_environment_aliases(
     vars.into_iter()
         .filter_map(|(key, value)| {
             let name = key.to_str()?;
-            if name.len() <= 6 || !name[..6].eq_ignore_ascii_case("ICEBR_") {
+            let prefix = name.get(..6)?;
+            if !prefix.eq_ignore_ascii_case("ICEBR_") {
                 return None;
             }
-            Some((OsString::from(format!("LARP_{}", name[6..].to_ascii_uppercase())), value))
+            let suffix = name.get(6..)?;
+            if suffix.is_empty() {
+                return None;
+            }
+            Some((OsString::from(format!("LARP_{}", suffix.to_ascii_uppercase())), value))
         })
         .collect()
 }

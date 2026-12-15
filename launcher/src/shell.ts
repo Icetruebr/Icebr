@@ -675,7 +675,7 @@ function mountShell(): void {
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
           <div class="wordmark" data-tauri-drag-region aria-label="ICEBR launcher">
             <span class="wordmark-name" data-tauri-drag-region>ICEBR</span>
-            <span class="wordmark-by" data-tauri-drag-region>${tx('ICEBR Project')}</span>
+            <span class="wordmark-by" data-tauri-drag-region>ICEBR Project</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${Object.entries(pages).map(
