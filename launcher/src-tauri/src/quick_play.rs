@@ -216,6 +216,7 @@ pub fn start(app: &AppHandle, play: bool) -> anyhow::Result<()> {
         }
     });
     if let Err(error) = play_saved(app) {
+        eprintln!("ICEBR quick play preflight failed: {error}");
         app.unlisten(listener);
         let action = state
             .session
