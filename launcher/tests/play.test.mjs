@@ -62,7 +62,7 @@ test('presets use one batch, preserve resolution and cap, and describe actual GP
       assert.equal(batch.crowd_density, density)
       assert.equal(batch.traffic_density, density)
       assert.equal(batch.reflex, nvidia ? 'on' : undefined)
-      assert.equal(s.config.launch.useMfgUnlocker, nvidia ? true : undefined)
+      assert.equal(s.config.launch.useMfgUnlocker, nvidia)
       assert.equal(s.config.launch.console, id === 'quality' ? 'series-x' : 'series-s')
       assert.equal(s.config.launch.resolution, '1920x1080')
       assert.equal(s.values.frame_rate, '40')

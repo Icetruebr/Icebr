@@ -1,6 +1,15 @@
 // Full Korean (ko) launcher translations for VODKA.
 // English source text is the fallback and the lookup key. Keep numbered placeholders ({0}, {1}, ...) intact.
 export default {
+  "ICEBR runtime": "ICEBR 런타임",
+  "Path to the ICEBR runtime": "ICEBR 런타임 경로",
+  "Optional custom bindings.ini file. A file inside the game folder requires confirmation.": "선택적 사용자 지정 bindings.ini 파일입니다. 게임 폴더 안의 파일을 선택하려면 확인이 필요합니다.",
+  "NVIDIA Reflex on": "NVIDIA Reflex 켜짐",
+  "DLSS Quality + DLSS FG 2× + Reflex": "DLSS Quality + DLSS FG 2× + Reflex",
+  "Select the ICEBR runtime in Settings → Folders first.": "먼저 설정 → 폴더에서 ICEBR 런타임을 선택하세요.",
+  "This bindings.ini file is inside the game folder. ICEBR will modify this file when you save or reset controls. This can affect the game installation. Continue?": "이 bindings.ini 파일은 게임 폴더 안에 있습니다. 컨트롤을 저장하거나 초기화할 때 ICEBR이 이 파일을 수정합니다. 게임 설치에 영향을 줄 수 있습니다. 계속할까요?",
+  "Confirm game-folder bindings": "게임 폴더 바인딩 확인",
+  "The compatibility unlocker is supported only on detected RTX 20/30/40 GPUs. RTX 50 uses the native DLSS Frame Generation path.": "호환성 언락커는 감지된 RTX 20/30/40 GPU에서만 지원됩니다. RTX 50은 기본 DLSS 프레임 생성 경로를 사용합니다.",
   "Apply FSR preset": "FSR 프리셋 적용",
   "Check setup again after changing the runner or paths.": "호환성 계층이나 경로를 변경한 후 설정을 다시 확인하세요.",
   "Check the runner in System before playing.": "플레이하기 전에 시스템에서 호환성 계층을 확인하세요.",

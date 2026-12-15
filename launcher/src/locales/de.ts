@@ -1,4 +1,13 @@
 export default {
+  "ICEBR runtime": "ICEBR-Laufzeit",
+  "Path to the ICEBR runtime": "Pfad zur ICEBR-Laufzeit",
+  "Optional custom bindings.ini file. A file inside the game folder requires confirmation.": "Optionale benutzerdefinierte bindings.ini-Datei. Eine Datei im Spielordner erfordert eine Bestätigung.",
+  "NVIDIA Reflex on": "NVIDIA Reflex aktiviert",
+  "DLSS Quality + DLSS FG 2× + Reflex": "DLSS Quality + DLSS FG 2× + Reflex",
+  "Select the ICEBR runtime in Settings → Folders first.": "Wähle zuerst die ICEBR-Laufzeit unter Einstellungen → Ordner.",
+  "This bindings.ini file is inside the game folder. ICEBR will modify this file when you save or reset controls. This can affect the game installation. Continue?": "Diese bindings.ini-Datei befindet sich im Spielordner. ICEBR ändert sie beim Speichern oder Zurücksetzen der Steuerung. Dies kann die Spielinstallation beeinflussen. Fortfahren?",
+  "Confirm game-folder bindings": "Bindings im Spielordner bestätigen",
+  "The compatibility unlocker is supported only on detected RTX 20/30/40 GPUs. RTX 50 uses the native DLSS Frame Generation path.": "Der Kompatibilitäts-Unlocker wird nur für erkannte RTX-20/30/40-GPUs unterstützt. RTX 50 nutzt den nativen DLSS-Frame-Generation-Pfad.",
   "Apply FSR preset": "FSR-Profil anwenden",
   "Check setup again after changing the runner or paths.": "Prüfe die Einrichtung nach dem Ändern der Kompatibilitätsschicht oder der Pfade erneut.",
   "Check the runner in System before playing.": "Prüfe vor dem Spielen die Kompatibilitätsschicht unter System.",

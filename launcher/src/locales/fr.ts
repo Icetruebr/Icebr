@@ -1,6 +1,15 @@
 // Traduction française du lanceur VODKA.
 // La clé est le texte anglais source ; utilisez les mêmes arguments numérotés ({0}, {1}…) dans la traduction.
 export default {
+  "ICEBR runtime": "runtime ICEBR",
+  "Path to the ICEBR runtime": "Chemin d’accès au runtime ICEBR",
+  "Optional custom bindings.ini file. A file inside the game folder requires confirmation.": "Fichier bindings.ini personnalisé facultatif. Un fichier situé dans le dossier du jeu nécessite une confirmation.",
+  "NVIDIA Reflex on": "NVIDIA Reflex activé",
+  "DLSS Quality + DLSS FG 2× + Reflex": "DLSS Quality + DLSS FG 2× + Reflex",
+  "Select the ICEBR runtime in Settings → Folders first.": "Sélectionnez d’abord le runtime ICEBR dans Paramètres → Dossiers.",
+  "This bindings.ini file is inside the game folder. ICEBR will modify this file when you save or reset controls. This can affect the game installation. Continue?": "Ce fichier bindings.ini se trouve dans le dossier du jeu. ICEBR le modifiera lors de l’enregistrement ou de la réinitialisation des commandes. Cela peut affecter l’installation du jeu. Continuer ?",
+  "Confirm game-folder bindings": "Confirmer les bindings du dossier du jeu",
+  "The compatibility unlocker is supported only on detected RTX 20/30/40 GPUs. RTX 50 uses the native DLSS Frame Generation path.": "Le déverrouilleur de compatibilité est pris en charge uniquement sur les GPU RTX 20/30/40 détectés. RTX 50 utilise la génération d’images DLSS native.",
   "Apply FSR preset": "Appliquer le préréglage FSR",
   "Check setup again after changing the runner or paths.": "Vérifiez de nouveau la configuration après avoir changé la couche de compatibilité ou les chemins.",
   "Check the runner in System before playing.": "Vérifiez la couche de compatibilité dans Système avant de jouer.",
