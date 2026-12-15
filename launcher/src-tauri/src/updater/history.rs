@@ -283,10 +283,9 @@ mod tests {
         assert!(info(mirror, fixture(mirror, tag), Some(tag)).is_ok());
         assert!(info(mirror, fixture(mirror, tag), Some("v0.5.1")).is_err());
         let mut bad = fixture(mirror, tag);
-        bad.assets[1].browser_download_url = fixture(Source::GitHub, tag)
-            .assets
-            .remove(1)
-            .browser_download_url;
+        bad.assets[1].browser_download_url =
+            "https://github.com/another-project/Icebr/releases/download/v0.5.0/SHA256SUMS.txt"
+                .into();
         assert!(info(mirror, bad, Some(tag)).is_err());
         let mut dup = fixture(mirror, tag);
         dup.assets.push(fixture(mirror, tag).assets.remove(0));
