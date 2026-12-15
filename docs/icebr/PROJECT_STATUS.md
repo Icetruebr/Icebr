@@ -64,7 +64,7 @@ The following source changes are now committed on `gta6-optimization`:
 - Added canonical path collision checks to keep ICEBR data/cache away from VODKA's known legacy state, the game directory, and the runtime directory.
 - Made Play and shader preparation explicitly pass ICEBR's data directory to the runtime; shader preparation no longer silently falls back to legacy defaults.
 - Removed the automatic NVIDIA driver-profile probe from normal gameplay. The profile operation remains an explicit user action.
-- Hardened Windows PC checks: the NVIDIA shader-heap profile is no longer executed during automatic checks because its runtime command writes to the persistent, system-wide driver profile database. Applying it remains an explicit action with UAC; stale VODKA labels in GPU/profile checks were replaced with ICEBR.
+- Hardened Windows PC checks and runtime startup: the NVIDIA shader-heap profile is no longer executed during automatic checks or automatically during D3D12 device creation. Its persistent, system-wide driver-profile write is available only through the explicit `icebr nvprofile` action with UAC; stale VODKA labels in GPU/profile checks were replaced with ICEBR.
 - Blocked custom mods directories located inside a VODKA/LARP installation, preventing mod management from creating folders or toggling files in the known-good runtime. Updated mod-test fixtures to use executables carrying ICEBR identity and build markers.
 - Added decision D-010: persistent Windows/driver changes are read-only during automatic checks and require a separate, clearly disclosed user action to apply.
 - Confirmed the backup implementation has no automatic retention/pruning routine; backups are retained until the user manages them.
@@ -88,7 +88,7 @@ Immediate validation work:
 - [ ] Confirm all writable paths are isolated, including settings, logs, shader cache, bindings, mods, and temporary files.
 - [ ] Confirm the actual game executable discovery and launch flow remains intact.
 - [ ] Execute the new runtime-provenance regression test on Windows; source change committed but not executed in this environment.
-- [ ] Verify the automatic PC-check flow performs no NVIDIA driver-profile write; verify the explicit action still works and is correctly associated with the ICEBR executable.
+- [ ] Verify neither automatic PC checks nor D3D12 device creation writes the NVIDIA driver profile; verify the explicit `icebr nvprofile` action still works and is correctly associated with the ICEBR executable.
 - [ ] Run mod-management tests on Windows, including the new VODKA-install directory rejection case.
 - [ ] Confirm the Rust/Tauri code compiles and tests pass on Windows.
 - [ ] Confirm frontend build and packaging.
