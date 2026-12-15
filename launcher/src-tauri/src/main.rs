@@ -742,7 +742,7 @@ fn main() {
             save_import::commands::open_saves_folder,
         ])
         .run(tauri::generate_context!())
-        .expect("LARP Launcher failed to start");
+        .expect("ICEBR Launcher failed to start");
 }
 
 fn portable_directory(dir: &Path) -> bool {

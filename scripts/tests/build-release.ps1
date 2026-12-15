@@ -119,7 +119,7 @@ try {
     }
 
     $handle = [IO.File]::Open($setup, 'Open', 'Read', 'None')
-    try { Assert-PackageFailure 'ICEBR-Setup\.exe' } finally { $handle.Dispose() }
+    try { Assert-PackageFailure 'VODKA-Setup\.exe' } finally { $handle.Dispose() }
     if ([IO.File]::ReadAllText($zip) -ne 'old zip') { throw 'Published zip with locked installer.' }
     if ([IO.File]::ReadAllText((Join-Path $fixture 'dist\icebr-win64\README.md')) -ne 'old folder') {
         throw 'Did not restore the previous folder with locked installer.'
