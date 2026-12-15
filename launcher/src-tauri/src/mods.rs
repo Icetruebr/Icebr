@@ -254,7 +254,7 @@ pub fn validate_extra_dir(config: &Config, path: &Path) -> Result<PathBuf> {
                 )
         });
     ensure!(
-        !in_foreign_install
+        (is_default || !in_foreign_install)
             && !reserved
             && ![&paths.data_dir, &paths.cache_dir, &paths.shader_replace]
                 .iter()
