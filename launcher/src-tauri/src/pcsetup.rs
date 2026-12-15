@@ -401,15 +401,15 @@ mod tests {
     }
 
     #[test]
-    fn setup_runner_allows_a_renamed_runner_beside_the_title() {
+    fn setup_runner_rejects_a_renamed_runner_beside_the_title() {
         let temp = tempfile::tempdir().unwrap();
         fs::write(temp.path().join(crate::config::GAME_EXE), b"fixture").unwrap();
         let runner = temp.path().join("portable.EXE");
         fs::write(&runner, b"fixture").unwrap();
         let exe = runner.as_path();
-        assert_eq!(setup_runner(exe).unwrap(), exe);
-        assert!(matches!(setup_fix("nvprofile", exe), Ok(SetupFix::NvProfile(p)) if p == exe));
-        assert!(matches!(setup_fix("gpupref", exe), Ok(SetupFix::GpuPref(p)) if p == exe));
+        assert!(setup_runner(exe).is_err());
+        assert!(setup_fix("nvprofile", exe).is_err());
+        assert!(setup_fix("gpupref", exe).is_err());
     }
 
     #[test]
