@@ -42,7 +42,7 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/^No story saves in (.+)$/, 'No story saves in {0}'],
   [/^Cannot replace (.+)\. The active saves must be a regular directory\.$/, 'Cannot replace {0}. The active saves must be a regular directory.'],
   [/^Imported (\d+) save files\./, 'Imported {0} save files.'],
-  [/ Your previous VODKA saves were kept in (.+)\.$/, ' Your previous VODKA saves were kept in {0}.'],
+  [/ Your previous ICEBR saves were kept in (.+)\.$/, ' Your previous ICEBR saves were kept in {0}.'],
 ]
 
 export function backendText(source: string): string {
