@@ -19,6 +19,7 @@ mod subrender;
 mod translate;
 mod weather;
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use anyhow::Result;
@@ -67,6 +68,31 @@ fn tune_allocator() {
     unsafe {
         mi_option_set_default(MI_OPTION_PURGE_DELAY, 200);
         mi_option_set_default(MI_OPTION_PAGE_COMMIT_ON_DEMAND, 1);
+    }
+}
+
+
+/// Map the public ICEBR_* environment namespace to the inherited internal
+/// LARP_* keys used by the compatibility layer. ICEBR always takes precedence.
+fn icebr_environment_aliases(
+    vars: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Vec<(OsString, OsString)> {
+    vars.into_iter()
+        .filter_map(|(key, value)| {
+            let name = key.to_str()?;
+            if name.len() <= 6 || !name[..6].eq_ignore_ascii_case("ICEBR_") {
+                return None;
+            }
+            Some((OsString::from(format!("LARP_{}", name[6..].to_ascii_uppercase())), value))
+        })
+        .collect()
+}
+
+fn apply_icebr_environment_aliases() {
+    for (key, value) in icebr_environment_aliases(std::env::vars_os()) {
+        // SAFETY: this runs at the start of main, before runtime worker threads
+        // or libraries that read the process environment are initialized.
+        unsafe { std::env::set_var(key, value) };
     }
 }
 
@@ -251,6 +277,7 @@ enum Console {
 }
 
 fn main() -> Result<()> {
+    apply_icebr_environment_aliases();
     #[cfg(windows)]
     tune_allocator();
     larp_core::logging::init();
@@ -384,6 +411,21 @@ pub(crate) fn default_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_icebr_environment_variables_map_to_internal_runtime_keys() {
+        let mapped = icebr_environment_aliases([
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("icebr_mods_dir"), OsString::from("C:/ICEBR/mods")),
+            (OsString::from("LARP_DATA_DIR"), OsString::from("legacy")),
+            (OsString::from("ICEBR_"), OsString::from("ignored")),
+        ]);
+        assert_eq!(mapped, [
+            (OsString::from("LARP_DATA_DIR"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("LARP_MODS_DIR"), OsString::from("C:/ICEBR/mods")),
+        ]);
+    }
+
     use clap::error::ErrorKind;
 
     #[test]
