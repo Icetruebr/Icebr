@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { advancedEngineFields, graphicsTabFields, postfxFields, upscalingTabFields, worldFields } from '../src/controls.ts'
 import { ShaderStats } from '../src/shaderStats.ts'
+import { supportsMfgUnlocker } from '../src/runtimePlan.ts'
 import { launcherScript, statements } from './launcher-source.mjs'
 
 // Exercise the actual page logic, mocking only the host, storage and queues.
@@ -25,7 +26,9 @@ function fixture(nvidia = true) {
   const writes = []
   const state = {
     advancedEngineFields, graphicsTabFields, postfxFields, upscalingTabFields, worldFields, elements, writes,
-    ready: true, hardwarePending: false, values: { frame_rate: '40' }, pendingSettingWrites: {},
+    ready: true, hardwarePending: false,
+    hardware: nvidia ? { vendorId: 0x10de, gpu: 'NVIDIA GeForce RTX 3070' } : { vendorId: 0x1002, gpu: 'AMD Radeon' },
+    supportsMfgUnlocker, values: { frame_rate: '40' }, pendingSettingWrites: {},
     config: { launch: { console: 'series-s', resolution: '1920x1080' }, paths: { cacheDir: 'cache' } },
     shaderStats: new ShaderStats(), telemetry: { startedAt: 1000 }, Date: { now: () => 11000 },
     setupChecks: [], selectedRuntimes: () => ({ pending: [], recommended: [] }),
