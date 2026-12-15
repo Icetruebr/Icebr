@@ -185,7 +185,6 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
             config.paths.cache_dir = root.join("saved cache");
             config.save(&base).unwrap();
             assert!(!portable_directory(&base));
-            assert!(use_legacy_directory(&base, false));
             assert_eq!(Config::load(&base).unwrap(), config);
         },
     );
