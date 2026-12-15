@@ -2073,7 +2073,9 @@ fn checked_device(
     usage: HostUse,
 ) -> Result<(ID3D12Device, bool), DeviceFailure> {
     if vendor == 0x10de {
-        // NVIDIA's interposers and profile must be ready before its device.
+        // NVIDIA's gameplay interposers must be ready before its device.
+        // Driver-profile changes are deliberately excluded from device creation:
+        // the launcher exposes them only through an explicit, elevated user action.
         static PREPARE: std::sync::Once = std::sync::Once::new();
         PREPARE.call_once(|| {
             if usage == HostUse::Gameplay {
@@ -2082,7 +2084,6 @@ fn checked_device(
             }
             #[cfg(feature = "aftermath")]
             crate::aftermath::enable();
-            crate::nvprofile::apply();
         });
     }
     // SAFETY: a hardware adapter and feature buffers of the indicated sizes.

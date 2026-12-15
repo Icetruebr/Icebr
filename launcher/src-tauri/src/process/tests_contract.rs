@@ -8,10 +8,12 @@ fn fixture(root: &Path) -> Config {
     fs::create_dir_all(&game).unwrap();
     fs::create_dir_all(root.join("shader-replace")).unwrap();
     fs::write(game.join(GAME_EXE), "").unwrap();
-    fs::write(root.join("vodka.exe"), "").unwrap();
+    let runner = root.join("runner");
+    fs::create_dir(&runner).unwrap();
+    fs::write(runner.join("icebr.exe"), b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
     Config {
         paths: config::Paths {
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: root.join("runner").join("icebr.exe"),
             game_dir: game,
             cache_dir: root.join("warm cache"),
             data_dir: root.join("profile"),
@@ -64,7 +66,7 @@ fn play() -> Env {
     env.extend([
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
-        ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
+        ("LARP_MNK_BINDINGS", "@/profile/bindings.ini"),
         ("LARP_OVERLAY_THEME", "ember"),
         ("LARP_PERF_OVERLAY", "0"),
         ("LARP_SUBRENDER_WORKERS", "8"),
@@ -73,7 +75,7 @@ fn play() -> Env {
 }
 
 fn assert_command(child: &Command, root: &Path, args: &[&str], env: Env) {
-    assert_eq!(child.get_program(), root.join("vodka.exe").as_os_str());
+    assert_eq!(child.get_program(), root.join("runner").join("icebr.exe").as_os_str());
     assert_eq!(child.get_current_dir(), Some(root));
     assert_eq!(
         child
@@ -107,7 +109,7 @@ fn default_play_command() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let config = fixture(root);
-    assert_eq!(runtime_dir(&config.paths.larp_exe).unwrap(), root);
+    assert_eq!(runtime_dir(&config.paths.larp_exe).unwrap(), root.join("runner"));
     let child = action(&config, root, Kind::Play, false);
     assert_command(
         &child,
@@ -123,7 +125,7 @@ fn default_play_command() {
         ],
         play(),
     );
-    assert!(config.paths.game_dir.join("bindings.ini").is_file());
+    assert!(config.paths.data_dir.join("bindings.ini").is_file());
     assert!(config.paths.cache_dir.join("shaders").is_dir());
 }
 
@@ -165,6 +167,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         dstorage_cache_gb: Some(0),
         ..Default::default()
     };
+    config.launch.use_mfg_unlocker = true;
     config
         .theme
         .colors
@@ -318,7 +321,7 @@ fn prepare_and_legacy_translate_argv_and_environment() {
 }
 
 #[test]
-fn preparation_can_omit_a_relative_profile_but_play_requires_absolute_data() {
+fn play_and_preparation_require_an_absolute_private_data_path() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut config = fixture(root);
@@ -326,12 +329,7 @@ fn preparation_can_omit_a_relative_profile_but_play_requires_absolute_data() {
     assert!(prepare_command(&config, root, Kind::Play).is_err());
     for mode in ["fast", "full", "balanced"] {
         config.launch.prepare_mode = mode.into();
-        let child = action(&config, root, Kind::Shaders, false);
-        assert!(
-            !child
-                .get_envs()
-                .any(|(key, value)| key == "LARP_DATA_DIR" && value.is_some())
-        );
+        assert!(prepare_command(&config, root, Kind::Shaders).is_err());
     }
     config.paths.data_dir = root.join("profile");
     config.paths.cache_dir = "relative".into();
@@ -371,7 +369,7 @@ fn only_an_unsupported_failed_preparation_can_fall_back_and_never_balanced() {
         decide(Kind::Shaders, "balanced", 1, unsupported)
             .unwrap_err()
             .to_string(),
-        "Balanced requires a newer VODKA core. Update or choose Fast or Full."
+        "Balanced requires a newer ICEBR runtime. Update ICEBR or choose Fast or Full."
     );
     runner.active.lock().unwrap().cancelled = true;
     for mode in ["fast", "full", "balanced"] {
@@ -444,14 +442,6 @@ fn explicit_profile_and_play_probe_have_different_guards_and_environments() {
         Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1")]),
     );
     assert!(!config.paths.cache_dir.exists());
-    let exe = &config.paths.larp_exe;
-    for name in [None, Some("GeForce RTX"), Some("AMD Radeon")] {
-        assert!(nvprofile_probe(name, exe, root).is_none());
-    }
-    let probe = nvprofile_probe(Some("nViDiA GeForce"), exe, root).unwrap();
-    assert_command(&probe, root, &["nvprofile"], Env::new());
-    assert_eq!(probe.get_envs().count(), 0);
-    assert!(nvprofile_probe(Some("NVIDIA"), &root.join("missing.exe"), root).is_none());
 }
 
 // Independent snapshot, including launch settings supplied by the shared title schema.
@@ -479,6 +469,13 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                 child.env(key, "stale");
             }
             child.env("larp_hdr", "mixed case");
+            child
+                .env("ICEBR_DATA_DIR", "C:/VODKA/data")
+                .env("ICEBR_CACHE_DIR", "C:/VODKA/cache")
+                .env("ICEBR_GAME_DIR", "C:/VODKA/game")
+                .env("ICEBR_SHADER_REPLACE", "C:/VODKA/shaders")
+                .env("ICEBR_MODS_DIR", "C:/VODKA/mods")
+                .env("ICEBR_MNK_BINDINGS", "C:/VODKA/bindings.ini");
             for key in [
                 "PIPELINE_WORKERS",
                 "RT_FAST_TRACE",
@@ -514,6 +511,15 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                     .split_whitespace()
                     .map(|key| (format!("LARP_{key}"), None))
                     .collect();
+                expected.extend([
+                    ("ICEBR_DATA_DIR".to_owned(), None),
+                    ("ICEBR_CACHE_DIR".to_owned(), None),
+                    ("ICEBR_GAME_DIR".to_owned(), None),
+                    ("ICEBR_SHADER_REPLACE".to_owned(), None),
+                    ("ICEBR_MODS_DIR".to_owned(), None),
+                    ("ICEBR_MNK_BINDINGS".to_owned(), None),
+                    ("ICEBR_LAUNCHER_CONTRACT_FIXTURE".to_owned(), None),
+                ]);
                 expected.extend(
                     set.into_iter()
                         .map(|(key, value)| (key.to_owned(), Some(expand(root, value)))),

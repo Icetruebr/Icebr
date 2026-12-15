@@ -135,7 +135,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
     let dir = root.join("shader-replace");
     restore_promoted_sidecars(&dir);
     let mut check = shaders::check_shader_replace(config, root);
-    if !dir.is_dir() || check.fix.is_some() || dir.join(".vodka-build").is_dir() {
+    if !dir.is_dir() || check.fix.is_some() || dir.join(".icebr-build").is_dir() {
         return check;
     }
     if check.status != Status::Ok {
@@ -373,7 +373,7 @@ mod tests {
     fn setup_runner_rejects_invalid_checks_and_fixes() {
         let temp = tempfile::tempdir().unwrap();
         let title = temp.path().join(crate::config::GAME_EXE);
-        let launcher = temp.path().join("VODKA-Launcher.exe");
+        let launcher = temp.path().join("ICEBR-Launcher.exe");
         let missing = temp.path().join("missing.exe");
         fs::write(&title, b"fixture").unwrap();
         fs::write(&launcher, b"fixture").unwrap();
@@ -401,15 +401,15 @@ mod tests {
     }
 
     #[test]
-    fn setup_runner_allows_a_renamed_runner_beside_the_title() {
+    fn setup_runner_rejects_a_renamed_runner_beside_the_title() {
         let temp = tempfile::tempdir().unwrap();
         fs::write(temp.path().join(crate::config::GAME_EXE), b"fixture").unwrap();
         let runner = temp.path().join("portable.EXE");
         fs::write(&runner, b"fixture").unwrap();
         let exe = runner.as_path();
-        assert_eq!(setup_runner(exe).unwrap(), exe);
-        assert!(matches!(setup_fix("nvprofile", exe), Ok(SetupFix::NvProfile(p)) if p == exe));
-        assert!(matches!(setup_fix("gpupref", exe), Ok(SetupFix::GpuPref(p)) if p == exe));
+        assert!(setup_runner(exe).is_err());
+        assert!(setup_fix("nvprofile", exe).is_err());
+        assert!(setup_fix("gpupref", exe).is_err());
     }
 
     #[test]

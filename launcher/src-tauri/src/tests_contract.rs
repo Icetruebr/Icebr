@@ -26,7 +26,7 @@ pub(crate) fn start_fixture<T>(mut start: impl FnMut() -> std::io::Result<T>) ->
 // Config discovery reads current_exe, cwd and environment. Run just this test
 // beside fixture files so parallel tests never see a modified environment.
 pub(crate) fn isolated(setup: impl FnOnce(&mut Command, &Path), check: impl FnOnce(&Path)) {
-    const FIXTURE: &str = "VODKA_LAUNCHER_CONTRACT_FIXTURE";
+    const FIXTURE: &str = "ICEBR_LAUNCHER_CONTRACT_FIXTURE";
     if let Some(root) = env::var_os(FIXTURE) {
         let root = PathBuf::from(root);
         assert_eq!(
@@ -49,7 +49,7 @@ pub(crate) fn isolated(setup: impl FnOnce(&mut Command, &Path), check: impl FnOn
         if key
             .to_string_lossy()
             .to_ascii_uppercase()
-            .starts_with("LARP_")
+            .starts_with("LARP_") || key.to_string_lossy().to_ascii_uppercase().starts_with("ICEBR_")
         {
             child.env_remove(key);
         }
@@ -88,7 +88,7 @@ fn empty_config_has_the_windows_wire_defaults() {
             "weatherFix": false, "gpuCrashDiagnostics": false,
             "dsInput": "auto", "dsTriggers": true, "dsTriggerStrength": "strong",
             "dsLightbar": "dynamic", "dsHaptics": true, "dstorageCacheGb": null,
-            "useMfgUnlocker": true, "mfgUnlocker": ""
+            "useMfgUnlocker": false, "mfgUnlocker": ""
         }
     });
     assert_eq!(to_value(Config::default()).unwrap(), defaults);
@@ -111,35 +111,32 @@ fn initial_paths_distinguish_working_directory_portable_and_base() {
             assert_eq!(
                 initial(),
                 Paths {
-                    data_dir: base.join("data"),
-                    cache_dir: base.join("cache"),
+                    data_dir: base.join("icebr-data"),
+                    cache_dir: base.join("icebr-cache"),
                     ..Paths::default()
                 }
             );
 
-            fs::write(install.join("vodka-portable.txt"), "").unwrap();
+            fs::write(install.join("icebr-portable.txt"), "").unwrap();
             assert!(portable_directory(&install));
-            assert!(!use_legacy_directory(&install, false));
             fs::create_dir(install.join("cache")).unwrap();
             fs::create_dir(install.join("data")).unwrap();
-            fs::write(install.join("vodka.exe"), "").unwrap();
+            fs::write(install.join("icebr.exe"), "").unwrap();
             fs::write(install.join(GAME_EXE), "").unwrap();
             assert_eq!(initial().game_dir, install);
-            assert_eq!(initial().data_dir, install.join("data"));
+            assert_eq!(initial().data_dir, base.join("icebr-data"));
 
             fs::write(game.join(GAME_EXE), "").unwrap();
-            fs::write(game.join("bindings.ini"), "").unwrap();
-            fs::write(game.join("vodka.exe"), "").unwrap();
+            fs::write(game.join("icebr.exe"), "").unwrap();
             fs::create_dir(game.join("data")).unwrap();
             fs::create_dir(game.join("cache")).unwrap();
             assert_eq!(
                 initial(),
                 Paths {
                     game_dir: game.clone(),
-                    larp_exe: install.join("vodka.exe"),
-                    bindings: game.join("bindings.ini"),
-                    data_dir: game.join("data"),
-                    cache_dir: install.join("cache"),
+                    larp_exe: install.join("icebr.exe"),
+                    data_dir: base.join("icebr-data"),
+                    cache_dir: base.join("icebr-cache"),
                     ..Paths::default()
                 }
             );
@@ -154,11 +151,11 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
     isolated(
         |child, root| {
             for (key, dir) in [
-                ("LARP_GAME_DIR", "game"),
-                ("LARP_DATA_DIR", "profile"),
-                ("LARP_CACHE_DIR", "warm cache"),
-                ("LARP_MNK_BINDINGS", "keys.ini"),
-                ("LARP_SHADER_REPLACE", "pack"),
+                ("ICEBR_GAME_DIR", "game"),
+                ("ICEBR_DATA_DIR", "profile"),
+                ("ICEBR_CACHE_DIR", "warm cache"),
+                ("ICEBR_MNK_BINDINGS", "keys.ini"),
+                ("ICEBR_SHADER_REPLACE", "pack"),
             ] {
                 child.env(key, root.join(dir));
             }
@@ -166,7 +163,7 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
         |root| {
             let base = root.join("install");
             fs::create_dir_all(root.join("game/bin")).unwrap();
-            fs::write(root.join("game/bin/larp.exe"), "").unwrap();
+            fs::write(root.join("game/bin/larp.exe"), b"not an ICEBR runtime").unwrap();
             fs::write(root.join("work").join(GAME_EXE), "").unwrap();
             fs::create_dir(base.join("cache")).unwrap();
             fs::create_dir(root.join("game/data")).unwrap();
@@ -175,7 +172,7 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
                 config.paths,
                 Paths {
                     game_dir: root.join("game"),
-                    larp_exe: root.join("game/bin/larp.exe"),
+                    larp_exe: PathBuf::new(),
                     data_dir: root.join("profile"),
                     cache_dir: root.join("warm cache"),
                     bindings: root.join("keys.ini"),
@@ -186,8 +183,7 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
             config.paths.data_dir = root.join("saved");
             config.paths.cache_dir = root.join("saved cache");
             config.save(&base).unwrap();
-            assert!(portable_directory(&base));
-            assert!(use_legacy_directory(&base, false));
+            assert!(!portable_directory(&base));
             assert_eq!(Config::load(&base).unwrap(), config);
         },
     );
@@ -195,49 +191,17 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
 
 #[test]
 #[cfg(windows)]
-fn migration_prefers_legacy_sibling_and_persists_repairs() {
+fn legacy_runtime_paths_are_never_migrated_automatically() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
-    let file = root.join("launcher-config.json");
     let old = root.join("old");
     fs::create_dir(&old).unwrap();
-    fs::write(old.join("vodka.exe"), "").unwrap();
-    fs::write(root.join("vodka.exe"), "").unwrap();
-    let mut paths = Paths {
-        larp_exe: old.join("LARP.EXE"),
-        ..Paths::default()
-    };
-    assert!(config::migrate_core_exe(&mut paths, Some(root)));
-    assert_eq!(paths.larp_exe, old.join("vodka.exe"));
+    fs::write(old.join("icebr.exe"), b"legacy runtime").unwrap();
+    fs::write(root.join("icebr.exe"), b"unverified runtime").unwrap();
+    let mut paths = Paths { larp_exe: old.join("LARP.EXE"), ..Paths::default() };
     assert!(!config::migrate_core_exe(&mut paths, Some(root)));
-    paths.larp_exe = old.join("missing.exe");
-    assert!(config::migrate_core_exe(&mut paths, Some(root)));
-    assert_eq!(paths.larp_exe, root.join("vodka.exe"));
-
-    for (workers, clamped) in [(1, 5), (99, 8)] {
-        fs::write(
-            &file,
-            json!({
-                "language": "unsupported", "paths": {"larpExe": old.join("larp.exe")},
-                "launch": {"subrenderWorkers": workers, "rt": "off", "gameLanguage": "unknown",
-                           "dsPreferNative": true, "console": "series-x"}
-            })
-            .to_string(),
-        )
-        .unwrap();
-        let loaded = Config::load(root).unwrap();
-        assert_eq!(loaded.paths.larp_exe, old.join("vodka.exe"));
-        assert_eq!(loaded.language, "auto");
-        assert_eq!(loaded.launch.game_language, "auto");
-        assert_eq!(loaded.launch.rt, "hardware");
-        assert_eq!(loaded.launch.console, "series-x");
-        assert_eq!(loaded.launch.ds_input, config::PlayStationInput::Native);
-        assert_eq!(loaded.launch.subrender_workers, clamped);
-        let saved: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
-        assert_eq!(saved, to_value(loaded).unwrap());
-    }
+    assert_eq!(paths.larp_exe, old.join("LARP.EXE"));
 }
-
 #[test]
 fn unknown_json_survives_a_clean_read_but_is_dropped_on_rewrite() {
     let temp = tempfile::tempdir().unwrap();
@@ -281,14 +245,11 @@ fn malformed_json_bootstraps_with_a_notice_without_rewriting_the_file() {
 fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
-    for name in [
-        GAME_EXE,
-        "custom.EXE",
-        "larp-launcher.exe",
-        "vodka-launcher.exe",
-        "file.INI",
-        "file.DLL",
-    ] {
+    let runner_dir = root.join("runner");
+    fs::create_dir(&runner_dir).unwrap();
+    fs::write(runner_dir.join("icebr.exe"), b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+    for name in [GAME_EXE, "file.INI", "file.DLL"] {
+        if name.ends_with("launcher.exe") { continue; }
         fs::write(root.join(name), "").unwrap();
     }
     for (key, optional, valid, invalid) in [
@@ -296,7 +257,7 @@ fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
         (
             "larpExe",
             false,
-            root.join("custom.EXE"),
+            runner_dir.join("icebr.exe"),
             root.join(GAME_EXE),
         ),
         (
@@ -347,19 +308,22 @@ fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
         assert!(check_path(key.into(), valid).is_ok(), "{key}");
         assert!(check_path(key.into(), invalid).is_err(), "{key}");
     }
+    let launchers = root.join("launchers");
+    fs::create_dir(&launchers).unwrap();
+    for name in ["larp-launcher.exe", "icebr-launcher.exe"] { fs::write(launchers.join(name), "").unwrap(); }
     for name in [
         "larp-launcher.exe",
-        "vodka-launcher.exe",
+        "icebr-launcher.exe",
         "file.INI",
         "missing.exe",
     ] {
-        assert!(validate_path("larpExe", &root.join(name)).is_err());
+        assert!(validate_path("larpExe", &launchers.join(name)).is_err());
     }
     assert!(validate_path("unknown", root).is_err());
     assert!(!root.join("new").exists());
     fs::write(root.join("7952987A"), "").unwrap();
     assert!(validate_path("dataDir", root).is_err());
-    fs::write(root.join(".larp-root"), "").unwrap();
+    fs::write(root.join(".icebr-root"), "").unwrap();
     for key in ["cacheDir", "dataDir"] {
         assert!(validate_path(key, &root.join("new")).is_err());
     }

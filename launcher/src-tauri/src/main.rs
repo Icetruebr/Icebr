@@ -160,7 +160,7 @@ fn freeze_for_update<T>(state: &Launcher, update: impl FnOnce() -> Result<T>) ->
     let (_operation, mut frozen) =
         begin_operation(state, "Another installation or update is already in progress")
             .map_err(anyhow::Error::msg)?;
-    ensure!(!state.runner.busy(), "Stop VODKA before installing an update");
+    ensure!(!state.runner.busy(), "Stop ICEBR before installing an update");
     // A PC probe may be waiting on the NVIDIA driver. Never freeze editing
     // behind it. New probes must pass the settings gate after taking this lock.
     let checks = state.pc_checks.try_lock()
@@ -254,7 +254,7 @@ fn updater_success_rejects_late_operations_and_cannot_be_thawed_by_a_retry() {
     let change = change_mod(&state, || -> Result<()> { panic!("changed mods") });
     assert_eq!(change.unwrap_err(), frozen);
     assert_eq!(guarded_pc_checks(&state, || ()).unwrap_err(), frozen);
-    let install = runtime_operation(&state, &state.base.join("vodka.exe"), |_| panic!("installed"));
+    let install = runtime_operation(&state, &state.base.join("icebr.exe"), |_| panic!("installed"));
     assert_eq!(install.err().unwrap().to_string(), frozen);
     assert!(*state.settings_io.try_lock().unwrap());
     assert!(state.operations.try_lock().is_ok());
@@ -264,8 +264,8 @@ fn updater_success_rejects_late_operations_and_cannot_be_thawed_by_a_retry() {
 fn updater_runtime_install_keeps_operations_exclusive_and_settings_available() {
     let temp = tempfile::tempdir().unwrap();
     let state = Launcher::new(temp.path().to_owned());
-    let exe = state.base.join("vodka.exe");
-    fs::write(&exe, b"fixture").unwrap();
+    let exe = state.base.join("icebr.exe");
+    fs::write(&exe, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
     runtime_operation(&state, &exe, |_| {
         assert!(!*state.settings_io.try_lock().unwrap());
         assert!(state.operations.try_lock().is_err());
@@ -304,6 +304,24 @@ fn save_settings(state: State<'_, Launcher>, data_dir: PathBuf, changes: Values)
     reply(config::data_dir(&data_dir).and_then(|dir| settings::save(&dir, &changes)))
 }
 
+fn checked_bindings_target(
+    state: &Launcher,
+    bindings_path: &Path,
+    game_dir: &Path,
+    data_dir: &Path,
+) -> Result<PathBuf> {
+    let config = Config::load(&state.base)?;
+    ensure!(
+        config.paths.game_dir.as_path() == game_dir
+            && config.paths.data_dir.as_path() == data_dir
+            && config.paths.bindings.as_path() == bindings_path,
+        "Launcher folders changed. Reload the launcher before editing key bindings."
+    );
+    let target = bindings::resolve_path(bindings_path, game_dir, data_dir, &state.base);
+    config::validate_bindings_target(game_dir, &target)?;
+    Ok(target)
+}
+
 #[tauri::command]
 fn load_bindings(
     state: State<'_, Launcher>,
@@ -312,7 +330,12 @@ fn load_bindings(
     data_dir: PathBuf,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = state.settings_io.lock().unwrap();
-    let target = bindings::resolve_path(&bindings_path, &game_dir, &data_dir, &state.base);
+    let target = reply(checked_bindings_target(
+        state.inner(),
+        &bindings_path,
+        &game_dir,
+        &data_dir,
+    ))?;
     reply(bindings::load(&target))
 }
 
@@ -326,6 +349,12 @@ fn save_bindings(
     bindings: bindings::Bindings,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = settings_write(&state.settings_io)?;
+    reply(checked_bindings_target(
+        state.inner(),
+        &bindings_path,
+        &game_dir,
+        &data_dir,
+    ))?;
     reply(bindings::write_resolved(
         &bindings_path, &game_dir, &data_dir, &state.base, Some(&expected),
         |path| bindings::edit(path, &expected, Some(bindings.clone())),
@@ -341,6 +370,12 @@ fn reset_bindings(
     expected: bindings::Source,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = settings_write(&state.settings_io)?;
+    reply(checked_bindings_target(
+        state.inner(),
+        &bindings_path,
+        &game_dir,
+        &data_dir,
+    ))?;
     reply(bindings::write_resolved(
         &bindings_path, &game_dir, &data_dir, &state.base, Some(&expected),
         |path| bindings::edit(path, &expected, None),
@@ -498,16 +533,16 @@ async fn install_update(
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("sdk-license", "https://learn.microsoft.com/legal/windows-sdk/license"),
-    ("releases", "https://github.com/skuza-oss/vodka/releases"),
+    ("releases", "https://github.com/Icetruebr/Icebr/releases"),
     ("report-issue", diagnostics::ISSUE_URL),
-    ("fluxer", "https://fluxer.gg/KWtkSeP9"),
-    ("kofi", "https://ko-fi.com/skuza"),
-    ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
+    ("fluxer", "https://github.com/Icetruebr/Icebr/issues"),
+    ("kofi", "https://github.com/Icetruebr/Icebr"),
+    ("larpcity-releases", "https://github.com/Icetruebr/Icebr/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
 ];
 
-/// The folder `vodka.exe` runs from (its runtimes, the MFG ini), or the
-/// launcher's own folder when vodka.exe is not chosen yet.
+/// The folder `icebr.exe` runs from (its runtimes, the MFG ini), or the
+/// launcher's own folder when the ICEBR runtime is not chosen yet.
 fn runtime_root(state: &Launcher, config: &Config) -> PathBuf {
     process::runtime_dir(&config.paths.larp_exe).unwrap_or_else(|_| state.base.clone())
 }
@@ -641,9 +676,9 @@ fn open_cache_rejects_missing_or_relative_paths_without_creating_them() {
 }
 
 /// The build's identity (`build.rs`), kept in the executable as
-/// `VODKA-BUILD-ID:<id>;` for scripts/build-release.ps1 to check.
+/// `ICEBR-BUILD-ID:<id>;` for scripts/build-release.ps1 to check.
 #[used]
-static BUILD_ID: &str = concat!("VODKA-BUILD-ID:", env!("VODKA_BUILD_ID"), ";");
+static BUILD_ID: &str = concat!("ICEBR-BUILD-ID:", env!("ICEBR_BUILD_ID"), ";");
 
 fn startup_failure(app: &AppHandle, error: anyhow::Error) {
     let message = format!("{error:#}");
@@ -674,7 +709,7 @@ fn main() {
     // Keep the release identity in stripped ELF binaries under linker GC.
     #[cfg(target_os = "linux")]
     std::hint::black_box(concat!(
-        "VODKA-SOURCE:", env!("VODKA_SOURCE_COMMIT"), ":", env!("CARGO_PKG_VERSION"), ";"
+        "ICEBR-SOURCE:", env!("ICEBR_SOURCE_COMMIT"), ":", env!("CARGO_PKG_VERSION"), ";"
     ));
     std::hint::black_box(BUILD_ID);
     tauri::Builder::default()
@@ -732,7 +767,6 @@ fn main() {
             pc_checks,
             pc_fix,
             find_saves,
-            save_import::commands::import_saves,
             save_import::commands::current_saves,
             save_import::commands::list_save_backups,
             save_import::commands::backup_saves,
@@ -742,38 +776,19 @@ fn main() {
             save_import::commands::open_saves_folder,
         ])
         .run(tauri::generate_context!())
-        .expect("LARP Launcher failed to start");
-}
-
-// Preserve existing installations without selecting a developer-specific drive
-// on a new player's PC just because a folder happens to exist there.
-#[cfg(any(windows, test))]
-fn use_legacy_directory(dir: &Path, debug: bool) -> bool {
-    dir.join("launcher-config.json").is_file() || (debug && dir.parent().is_some_and(Path::is_dir))
-}
-
-#[test]
-fn release_only_reuses_an_existing_legacy_configuration() {
-    let tmp = tempfile::tempdir().unwrap();
-    let old = tmp.path().join("larp-launcher");
-    assert!(use_legacy_directory(&old, true));
-    assert!(!use_legacy_directory(&old, false));
-    fs::create_dir(&old).unwrap();
-    assert!(!use_legacy_directory(&old, false));
-    fs::write(old.join("launcher-config.json"), b"{}").unwrap();
-    assert!(use_legacy_directory(&old, false));
+        .expect("ICEBR Launcher failed to start");
 }
 
 fn portable_directory(dir: &Path) -> bool {
-    dir.join("launcher-config.json").is_file() || dir.join("vodka-portable.txt").is_file()
+    dir.join("icebr-portable.txt").is_file()
 }
 
 #[test]
-fn portable_mode_accepts_a_marker_or_an_existing_configuration() {
+fn portable_mode_requires_the_icebr_marker() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
     assert!(!portable_directory(dir));
-    let marker = dir.join("vodka-portable.txt");
+    let marker = dir.join("icebr-portable.txt");
     fs::write(&marker, b"").unwrap();
     assert!(portable_directory(dir));
     assert!(!dir.join("launcher-config.json").exists());
@@ -781,5 +796,5 @@ fn portable_mode_accepts_a_marker_or_an_existing_configuration() {
     fs::create_dir(&marker).unwrap();
     assert!(!portable_directory(dir));
     fs::write(dir.join("launcher-config.json"), b"{}").unwrap();
-    assert!(portable_directory(dir));
+    assert!(!portable_directory(dir));
 }

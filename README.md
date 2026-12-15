@@ -1,16 +1,22 @@
-# VODKA
+# ICEBR
 
-**[💬 Join VODKA on Fluxer](https://fluxer.gg/KWtkSeP9)** · **[☕ Support on Ko-fi](https://ko-fi.com/skuza)**
+**Development build — not yet validated for gameplay.**
 
-VODKA (by **skuza**) is a high-performance standalone Windows x64 fork of `larp`, an Xbox Series compatibility layer. It runs the title from a copy you supply and focuses on pushing rendered frame rates, VRAM stability, and effortless PC setup.
+ICEBR is an independent Windows launcher/runtime fork for GTA VI, based on **VODKA v0.7.3**. It is being developed as a real launcher and runtime, not a visual-only rebrand. The project keeps its own executable identity, configuration, data, cache, logs, and installer.
 
-**This repository and its release ZIP contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries.** Supply your own copy of the Xbox Series title. The project is independent of the game's developer and publisher. The layer uses replacement HLSL written by hand or adapted from the layer's own shader translation output. See `shaders/replace/README.md` in the source tree.
+**Do not install this development branch over VODKA or into your game directory.** No ICEBR binary has completed the full Windows build, isolation, and gameplay validation gates yet. Keep the original VODKA installation unchanged as the known-good comparison and recovery option.
 
-## Community & support
+This repository and its release packages contain no original game files, game code, game assets, saves, caches, or proprietary SDK binaries. Supply your own compatible game files. ICEBR is independent of the game's developer and publisher.
 
-- Chat, help and news: [VODKA on Fluxer](https://fluxer.gg/KWtkSeP9)
-- Support development: [Ko-fi](https://ko-fi.com/skuza)
-- Mirror (code and releases, used by the launcher when GitHub is down): [git.gtahub.st/skuza/vodka](https://git.gtahub.st/skuza/vodka)
+## Project status
+
+- Working branch: [`gta6-optimization`](https://github.com/Icetruebr/Icebr/tree/gta6-optimization)
+- Implementation plan: [`docs/icebr/ROADMAP.md`](docs/icebr/ROADMAP.md)
+- Current status: [`docs/icebr/PROJECT_STATUS.md`](docs/icebr/PROJECT_STATUS.md)
+- Safety and benchmark rules: [`docs/icebr/save-safety.md`](docs/icebr/save-safety.md) · [`docs/icebr/benchmark-protocol.md`](docs/icebr/benchmark-protocol.md)
+- Upstream base: [VODKA v0.7.3](https://github.com/skuza-oss/vodka)
+
+Historical technical notes and benchmark tables below were inherited from the VODKA upstream README. They describe upstream behavior unless explicitly confirmed in the ICEBR status and test documents; they are not claims that ICEBR has already passed those tests.
 
 ## Requirements
 
@@ -22,11 +28,9 @@ VODKA (by **skuza**) is a high-performance standalone Windows x64 fork of `larp`
 
 ## Quick start
 
-For a per-user Windows installation, download `VODKA-Setup.exe` and `SHA256SUMS.txt` from the same release. Compare the installer hash using `Get-FileHash -Algorithm SHA256 .\VODKA-Setup.exe` before running it. Choose a dedicated VODKA folder.
+ICEBR does not have a validated public release yet. The intended Windows package names are `ICEBR-Setup.exe` and `icebr-win64.zip`; do not substitute VODKA release files. Once a build passes the Windows CI, isolation, and gameplay gates, install ICEBR in its own dedicated folder, separate from both VODKA and the game.
 
-For a portable installation, download `vodka-win64.zip` and `SHA256SUMS.txt` from the same release. Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`, then extract the ZIP to a writable folder outside your game directory.
-
-To keep launcher settings beside the executable, create an empty file named `vodka-portable.txt` next to `vodka-launcher.exe` before first launch. Existing saves and settings stay where they are.
+For a portable ICEBR build, create an empty `icebr-portable.txt` beside `icebr-launcher.exe` before first launch. ICEBR must use its own writable state; it must not adopt VODKA's data, cache, or saves automatically.
 
 New installations follow the Windows display language. Choose **Settings → Game & Paths → Launcher Language** to switch languages or return to **System Default**. This setting only changes the launcher. The game has its own text and subtitle setting.
 
@@ -38,11 +42,11 @@ If the mouse pointer stays visible while you use a controller, try setting `LARP
 
 ### GUI launcher
 
-Keep `vodka-launcher.exe` beside `vodka.exe`. Start on **Play**, choose your game folder and install the recommended files under **Runtimes**. Use **Repair** for files that fail verification. Set graphics options on **Play** and remap keys in **Settings → Controls**. Changes save automatically. If the launcher reports a missing Microsoft Edge WebView2 Runtime, install or repair the Evergreen Runtime and reopen the launcher. The `vodka.exe` command line works without WebView2.
+Keep `icebr-launcher.exe` beside `icebr.exe`. Start on **Play**, choose your game folder and install the recommended files under **Runtimes**. Use **Repair** for files that fail verification. Set graphics options on **Play** and remap keys in **Settings → Controls**. Changes save automatically. If the launcher reports a missing Microsoft Edge WebView2 Runtime, install or repair the Evergreen Runtime and reopen the launcher. The `icebr.exe` command line works without WebView2.
 
 To watch the opening videos, turn off **Settings → Game & Paths → Skip Intro Movies** before starting the game.
 
-**Go back to an older version** in **Settings → Game & Paths → Previous versions**. Select an eligible stable release from v0.4.15 onward, then confirm **Install and restart**. This changes the VODKA launcher and runtime together. Game files, saves and caches stay in place. Older launchers may ignore newer settings, so keep a copy of custom settings and shaders. Use **Check updates** to return to the latest release.
+ICEBR's self-updater and previous-version installation are disabled in this development build. Keep VODKA as a separate recovery option; do not point ICEBR at VODKA's runtime.
 
 ### First-person camera
 
@@ -50,7 +54,7 @@ First-person FOV requires the supported 1.0.2.1 game executable. Open **Settings
 
 ### Linux launcher
 
-Windows and Linux use the same Tauri launcher. On Linux, install GTK 3 and WebKitGTK 4.1, extract `vodka-linux-x86_64.tar.gz` on a Linux filesystem and run `./vodka-launcher` inside the extracted `vodka` directory. In **System**, choose Proton with umu or an initialized Wine prefix for the Windows runtime, then select **Check setup**. Linux support is experimental. See the [Linux guide](linux/README.md) for dependencies, manual updates and command-line helpers.
+Windows and Linux use the same Tauri launcher. On Linux, install GTK 3 and WebKitGTK 4.1, extract `icebr-linux-x86_64.tar.gz` on a Linux filesystem and run `./icebr-launcher` inside the extracted `icebr` directory. In **System**, choose Proton with umu or an initialized Wine prefix for the Windows runtime, then select **Check setup**. Linux support is experimental. See the [Linux guide](linux/README.md) for dependencies, manual updates and command-line helpers.
 
 ### Command line
 
@@ -58,20 +62,20 @@ Open PowerShell in the extracted folder. This example downloads the Direct3D run
 
 ```powershell
 .\scripts\get-runtimes.ps1 -Components D3D12,DLSS,Streamline,MFG,FSR,SDL3
-$env:LARP_DLSS_PATH = Join-Path $PWD.Path 'dlss'
-$env:LARP_STREAMLINE_DIR = Join-Path $PWD.Path 'streamline'
-$env:LARP_MFG_UNLOCKER = Join-Path $PWD.Path 'mfg\MFGUnlocker.dll'
-$env:LARP_FSR_PATH = Join-Path $PWD.Path 'fsr'
-$env:LARP_RESOLUTION = '1920x1080'
-$env:LARP_FRAME_RATE = '60'
-.\vodka.exe run 'F:\Games\Xbox Series Title\game_scarlett_master.exe' --execute --console series-s
+$env:ICEBR_DLSS_PATH = Join-Path $PWD.Path 'dlss'
+$env:ICEBR_STREAMLINE_DIR = Join-Path $PWD.Path 'streamline'
+$env:ICEBR_MFG_UNLOCKER = Join-Path $PWD.Path 'mfg\MFGUnlocker.dll'
+$env:ICEBR_FSR_PATH = Join-Path $PWD.Path 'fsr'
+$env:ICEBR_RESOLUTION = '1920x1080'
+$env:ICEBR_FRAME_RATE = '60'
+.\icebr.exe run 'F:\Games\Xbox Series Title\game_scarlett_master.exe' --execute --console series-s
 ```
 
-Run `.\vodka.exe config` to see the active data and cache paths. On Windows they default to `%LOCALAPPDATA%\larp\data` and `%LOCALAPPDATA%\larp\cache`. If a `data` or `cache` folder already exists beside `vodka.exe`, as in a portable installation, that folder is used instead, and the launcher picks it up on first run too. Set `LARP_DATA_DIR` and `LARP_CACHE_DIR` to use other locations outside the source checkout.
+Run `\.\icebr.exe config` to see the runtime's active paths. ICEBR stores data and cache in its own `icebr-data` and `icebr-cache` folders. Public overrides use the `ICEBR_*` environment namespace (for example `ICEBR_DATA_DIR` and `ICEBR_CACHE_DIR`). The runtime maps these to its inherited internal `LARP_*` compatibility keys; users do not need to set the old names. ICEBR rejects paths that overlap VODKA's legacy state, the game folder, or the runtime folder.
 
-### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
+### DLSS Frame Generation
 
-On NVIDIA RTX GPUs (including RTX 20/30/40 series), the launcher integrates [Universal MFG-Unlocker v1.7.3](https://github.com/dashdogy/MFG-Unlocker) directly alongside NVIDIA Streamline so you get **native DLSS Frame Generation (2×–4×) + NVIDIA Reflex** with much higher visual quality than FSR Frame Generation:
+The upstream runtime supports native DLSS Frame Generation through Streamline. MFG-Unlocker is a separate optional path for supported RTX 20/30/40 configurations; ICEBR does not enable it automatically. RTX 50-series native Frame Generation should be evaluated independently from the MFG-Unlocker path:
 
 ```ini
 upscaler = dlss
@@ -89,7 +93,7 @@ For Series S DLAA, select an output resolution up to 2560×1440, then choose DLS
 
 On either profile, DLSS at 1920×1080 uses 1920×1080 for DLAA, 1280×720 for Quality and 960×544 for Performance. Scaled modes round to whole 16-pixel tiles to keep reflection buffers aligned. The launcher shows the expected input size beside each mode. Press F9 to see the game’s actual render and output sizes. The separate DLSS model preset changes how DLSS processes the image.
 
-Choose **Performance overlay size** in **Graphics** or **F10 → Picture** to resize the F9 panel from 75% to 200%. The panel shrinks to fit smaller windows. The default is 100%. An explicit `LARP_PANEL_SCALE` value such as `125%` overrides the saved size.
+Choose **Performance overlay size** in **Graphics** or **F10 → Picture** to resize the F9 panel from 75% to 200%. The panel shrinks to fit smaller windows. The default is 100%. An explicit `ICEBR_PANEL_SCALE` value such as `125%` overrides the saved size.
 
 **XeSS frame generation** — Install **Intel XeSS** under **Runtimes**, set **Frame generation** to **2x**, then select **XeSS** as the **Frame generator** on NVIDIA or AMD. Restart the game. You can keep DLSS as your upscaler. This selects Intel’s swap chain and skips MFG Unlocker. It does not load a separate XeSS engine from an external SM86 pack.
 
@@ -97,27 +101,27 @@ FSR is also available for both upscaler and frame generator (`frame_generator = 
 
 ### PC Setup
 
-The launcher's **PC Setup** page checks the usual causes of crashes and low frame rates: pagefile, NVIDIA shader cache profile, which GPU runs `vodka.exe` on PCs with two GPUs, hardware-accelerated GPU scheduling, driver version, game files, controller remappers, overlays, RAM and disk space, plus settings for your card's VRAM. **Apply all recommended** fixes them in one go (pagefile and GPU scheduling ask for administrator approval and a restart). Coming from LarpCity? The same page finds your LarpCity saves and imports them, backing up VODKA's own saves first.
+The launcher's **PC Setup** page checks the usual causes of crashes and low frame rates, including pagefile, NVIDIA driver profile, GPU selection, hardware scheduling, driver version, game files, remappers, overlays, RAM, disk space, and VRAM settings. System-wide fixes require an explicit user action. ICEBR does not silently modify the NVIDIA driver profile during Play. Save imports require preview and confirmation, and create a backup before replacing saves.
 
 ### Mods
 
-Open **Mods** in the launcher and select **Open folder**. Copy trusted `.dll` or `.asi` files directly into the `mods` folder beside `vodka.exe`. Return to the launcher to refresh the list. Mods can access your files and run code on your PC.
+Open **Mods** in the launcher and select **Open folder**. Copy trusted `.dll` or `.asi` files directly into the `mods` folder beside `icebr.exe`. Return to the launcher to refresh the list. Mods can access your files and run code on your PC.
 
 Close the game before switching mods on or off. The next launch uses the enabled files. Check **Console** for load errors. The optional extra folder is searched first. Duplicate names can be skipped, and ViceHook manages nearby ASI files.
 
 **Native mods** and **VISE** are separate. Disabling native mods leaves VISE active. If VISE is installed, manage its loader, plugins and scripts in its own section. Luau scripts need `vise-luau.asi`. The launcher leaves conflicting files alone.
 
-For command-line use, `LARP_MODS_DIR` adds a search folder and `LARP_NO_MODS=1` disables native mods. Native loading is based on LarpCity.
+For command-line use, `ICEBR_MODS_DIR` adds a search folder and `ICEBR_NO_MODS=1` disables native mods. Native loading is based on LarpCity.
 
 ### Ultrawide (built-in VI-Ultrawide)
 
-Turn on **Ultrawide** in the launcher's Graphics page (or set `LARP_ULTRAWIDE=1`) to play at your monitor's own resolution: 21:9, 32:9 or any other shape, with the HUD and menus laid out for it and the loading art fitted. It is [VI-Ultrawide](https://github.com/outcome/VI-Ultrawide) by **outcome**, built into `vodka.exe` (no `dxgi.dll` needed). Its options (a fixed `res_x`/`res_y` instead of the monitor's, `fov_scale`, `hud_scale`, `disable_upscaling`, ...) are in `ultrawide\uw-options.ini` beside `vodka.exe`, created on the first start with it on. Off by default; 16:9 players need nothing.
+Turn on **Ultrawide** in the launcher's Graphics page (or set `LARP_ULTRAWIDE=1`) to play at your monitor's own resolution: 21:9, 32:9 or any other shape, with the HUD and menus laid out for it and the loading art fitted. It is [VI-Ultrawide](https://github.com/outcome/VI-Ultrawide) by **outcome**, built into `icebr.exe` (no `dxgi.dll` needed). Its options (a fixed `res_x`/`res_y` instead of the monitor's, `fov_scale`, `hud_scale`, `disable_upscaling`, ...) are in `ultrawide\uw-options.ini` beside `icebr.exe`, created on the first start with it on. Off by default; 16:9 players need nothing.
 
-**Ultrawide and 16:10 monitors** — Choose **3440×1440** or a 16:10 size under **Resolution**, or set `LARP_RESOLUTION` to a preset such as `3440x1440`. These presets use VI-Ultrawide’s resolution, aspect ratio and UI fixes automatically, even with the Ultrawide toggle off. They ignore `uw-options.ini`. To return to a standard mode, turn off Ultrawide and choose Default or a 16:9 resolution.
+**Ultrawide and 16:10 monitors** — Choose **3440×1440** or a 16:10 size under **Resolution**, or set `ICEBR_RESOLUTION` to a preset such as `3440x1440`. These presets use VI-Ultrawide’s resolution, aspect ratio and UI fixes automatically, even with the Ultrawide toggle off. They ignore `uw-options.ini`. To return to a standard mode, turn off Ultrawide and choose Default or a 16:9 resolution.
 
 ### Native PC Keyboard & Mouse Controls
 
-VODKA ships with native 1:1 raw mouse aiming, context-aware per-seat driving/boat/aircraft controls, surgical native RAGE actions (`H` headlights, `G` quick throw/detonate, `X` swap camera shoulder, `Ctrl` underwater dive, `RMB` drive-by aim without braking, scroll-wheel weapon switching, 0 ms minigame right-stick detection), PC keyboard key-cap / PlayStation button prompts, and a live in-game **`F10 → Controls`** editor (ported from `CNF-Mouse-Keyboard`, `Night6767/NativeKeyboardandMouse`, `Darner`, and `larpcity/larp`, GPL-3.0-or-later).
+ICEBR inherits native 1:1 raw mouse aiming, context-aware per-seat driving/boat/aircraft controls, surgical native RAGE actions (`H` headlights, `G` quick throw/detonate, `X` swap camera shoulder, `Ctrl` underwater dive, `RMB` drive-by aim without braking, scroll-wheel weapon switching, 0 ms minigame right-stick detection), PC keyboard key-cap / PlayStation button prompts, and a live in-game **`F10 → Controls`** editor (ported from `CNF-Mouse-Keyboard`, `Night6767/NativeKeyboardandMouse`, `Darner`, and `larpcity/larp`, GPL-3.0-or-later).
 
 Keep your current controller scheme. With the default keyboard bindings, use **Shift** to run, **Space** to jump or use the handbrake, **Ctrl** to crouch or lean, **N** for the horn, and **Enter** to confirm menus. For automatic repeated taps, assign **Shift** to **Auto-Sprint Key** and choose **Tap A** under **Sprint Mode**. To mute controller feedback, set **Vibration & Haptics Strength** to **0** in the game's controller settings.
 
@@ -204,7 +208,7 @@ Choose **Settings → Advanced → Shader preparation**. **Full** is the launche
 
 For a repeatable GPU crash, enable **Settings → Advanced → GPU crash details** before launching again. This adds diagnostic overhead. Turn it off after collecting the log. Command-line users can set `LARP_D3D12_DRED=hw` for hardware breadcrumbs on supported devices.
 
-Keep the shader cache when updating. The first launch can take longer while VODKA refreshes the pipeline manifest. It loads previously used pipelines and shadow casters while there is enough free RAM and Windows commit space.
+Keep the shader cache when updating. The first launch can take longer while ICEBR refreshes the pipeline manifest. It loads previously used pipelines and shadow casters while there is enough free RAM and Windows commit space.
 
 The log reports frame intervals of 65 ms or more after startup. Search for `hitch: frame interval` and `DLSS frame generation: paused`. Times are in milliseconds. The preparation, wait and presentation counters can overlap, so adding them can overstate the delay.
 
@@ -251,11 +255,11 @@ To package a clean checkout, run the release script. For a local test build with
 .\scripts\build-release.ps1
 ```
 
-The script builds `vodka.exe` with `-C target-cpu=x86-64-v3` and bundles it with `vodka-launcher.exe` and the replacement shaders. It writes the portable folder, ZIP, installer and checksums under `dist\`. Use `-SkipInstaller` for a portable build. This also removes any previous installer from `dist\`. Use `-TargetDir` for a dedicated Cargo output directory or `-SkipBuild` to repackage an existing compatible release build. Extract the resulting ZIP outside the checkout and follow the quick start.
+The script builds `icebr.exe` with `-C target-cpu=x86-64-v3` and bundles it with `icebr-launcher.exe` and the replacement shaders. It writes the portable folder, ZIP, installer and checksums under `dist\`. Use `-SkipInstaller` for a portable build. This also removes any previous installer from `dist\`. Use `-TargetDir` for a dedicated Cargo output directory or `-SkipBuild` to repackage an existing compatible release build. Extract the resulting ZIP outside the checkout and follow the quick start.
 
 ## License and credits
 
-VODKA is licensed under **GPL-3.0-or-later**. Third-party source retains its upstream notices. Publish each binary release alongside equivalent access to the complete corresponding source for that exact build at no additional charge, including its build scripts, shader sources, and launcher sources when applicable. See [LICENSE](LICENSE) and [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6).
+ICEBR is a derivative work based on VODKA v0.7.3 and is licensed under **GPL-3.0-or-later**. Third-party source retains its upstream notices and copyright attributions. Publish each binary release alongside equivalent access to the complete corresponding source for that exact build at no additional charge, including its build scripts, shader sources, and launcher sources when applicable. See [LICENSE](LICENSE) and [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6).
 
 - **VIctory**, by Marvisak and contributors, provides the original Xbox Series compatibility layer. [VIctory](https://github.com/Marvisak/VIctory).
 - **XCL**, by ivall and contributors, served as a reference for title behavior. The resulting fixes were written in VIctory's code. [XCL](https://github.com/ivall/xcl).

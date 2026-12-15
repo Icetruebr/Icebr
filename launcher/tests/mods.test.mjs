@@ -34,7 +34,7 @@ test('Mods safely renders every language and keeps file actions tied to their or
     assert.ok(html.includes(t('Native mods')))
     assert.ok(html.includes(t('Inactive')))
     assert.ok(html.includes(t('Live reload is off.')))
-    assert.ok(html.includes('LARP_NO_MODS=1'))
+    assert.ok(html.includes('ICEBR_NO_MODS=1'))
     assert.doesNotMatch(html, /<x>|<script>/)
     assert.match(html, /&lt;x&gt;&amp;\.asi/)
     const switches = inputs(html)
@@ -61,7 +61,7 @@ const packages = ['agility', 'sdl', 'dlss', 'dlss-int8', 'dlss-rr', 'streamline'
   .map(id => ({ id, status: 'Verified' }))
 const settings = { upscaler: 'default', generator: 'default', generation: 'off', int8: false, rr: 'off', unlocker: false }
 test('only recommend packages needed by the selected GPU and features', () => {
-  const plan = (vendorId, overrides) => runtimePlan(packages, { vendorId }, { ...settings, ...overrides }).recommended.map(p => p.id)
+  const plan = (vendorId, overrides) => runtimePlan(packages, { vendorId, gpu: vendorId === 0x10de ? 'NVIDIA GeForce RTX 3070' : undefined }, { ...settings, ...overrides }).recommended.map(p => p.id)
   assert.deepEqual(plan(0x1002), ['agility', 'sdl', 'fsr'])
   assert.deepEqual(plan(0x1002, { upscaler: 'dlss', generator: 'dlss', generation: '2x', unlocker: true }), ['agility', 'sdl', 'fsr'])
   assert.deepEqual(plan(0x8086, { upscaler: 'xess' }), ['agility', 'sdl', 'xess'])

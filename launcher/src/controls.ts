@@ -29,10 +29,10 @@ export const pathFields: PathFieldMeta[] = [
   },
   {
     key: 'larpExe',
-    label: 'VODKA core',
-    shortLabel: 'VODKA core',
+    label: 'ICEBR runtime',
+    shortLabel: 'ICEBR runtime',
     ext: 'exe',
-    help: 'Path to the VODKA core',
+    help: 'Path to the ICEBR runtime',
   },
   {
     key: 'dataDir',
@@ -52,7 +52,7 @@ export const pathFields: PathFieldMeta[] = [
     shortLabel: 'Bindings',
     optional: true,
     ext: 'ini',
-    help: 'Optional custom bindings.ini file',
+    help: 'Optional custom bindings.ini file. A file inside the game folder requires confirmation.',
   },
   {
     key: 'shaderReplace',

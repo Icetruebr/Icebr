@@ -1,5 +1,6 @@
 import { advancedEngineFields, graphicsTabFields, postfxFields, upscalingTabFields, worldFields } from './controls'
 import { t } from './i18n'
+import { supportsMfgUnlocker } from './runtimePlan'
 import { flushSettingWrites, saveConfig } from './persistence'
 import { formatChoiceLabel, isNvidiaGpu, settingValue } from './render'
 import { state } from './state'
@@ -32,7 +33,7 @@ function upscalingPreset(nvidia: boolean, mode: string): GraphicsPreset {
   // Compute the writable subset once. Matching, preview and apply must agree.
   for (const [key] of presetOverrides()) delete settings[key]
   if (nvidia) settings.reflex = 'on'
-  return { launch: nvidia ? { useMfgUnlocker: true } : {}, settings }
+  return { launch: { useMfgUnlocker: supportsMfgUnlocker(state.hardware) }, settings }
 }
 
 function graphicsPresets() {
@@ -49,7 +50,7 @@ function graphicsPresets() {
       profile.console === 'series-s' ? 'Series S' : 'Series X',
       ...(presetOverrides().length
         ? [upscalingPresetLabel(nvidia, profile.mode)]
-        : [t('{0} {1} + {0} FG 2×', nvidia ? 'DLSS' : 'FSR', mode), ...(nvidia ? [t('Reflex and MFG-Unlocker on')] : [])]),
+        : [t('{0} {1} + {0} FG 2×', nvidia ? 'DLSS' : 'FSR', mode), ...(nvidia ? [t('NVIDIA Reflex on')] : [])]),
       t('Textures {0}', formatChoiceLabel(profile.texture)),
       t('Draw distance {0}', profile.draw), t('Crowds and traffic {0}', profile.density),
       t('Motion blur and depth of field {0}', formatChoiceLabel(profile.blur)),
@@ -65,7 +66,7 @@ function graphicsSnapshot(): string {
     .map(key => key in state.config.launch ? state.config.launch[key as keyof LaunchOptions] : settingValue(key)))
 }
 
-const snapshotKey = 'vodka.graphicsPreset'
+const snapshotKey = 'icebr.graphicsPreset'
 let snapshot: string | null = null
 function matchesPreset({ launch, settings }: GraphicsPreset): boolean {
   if (state.hardwarePending) return false
@@ -106,12 +107,12 @@ function upscalingPresetLabel(nvidia: boolean, mode = 'quality'): string {
     const applied = ['upscaler', 'upscaler_mode', 'frame_generator', 'frame_generation']
       .filter(key => key in settings)
       .map(key => t('{0}: {1}', t(state.definitions.get(key)?.label ?? key), formatChoiceLabel(settings[key])))
-    if (nvidia) applied.push(t('Reflex and MFG-Unlocker on'))
+    if (nvidia) applied.push(t('NVIDIA Reflex on'))
     const excluded = overrides.map(([key, value]) =>
       t('{0}: {1}', t(state.definitions.get(key)?.label ?? key), formatChoiceLabel(value)))
     return [...applied, t('Unchanged by preset · {0}', excluded.join(', '))].join(' · ')
   }
-  return nvidia ? t('DLSS Quality + DLSS FG 2× + Reflex + MFG-Unlocker') : t('FSR Quality + FSR FG 2×')
+  return nvidia ? t('DLSS Quality + DLSS FG 2× + Reflex') : t('FSR Quality + FSR FG 2×')
 }
 
 // The Settings shortcut changes only upscaling and frame generation.

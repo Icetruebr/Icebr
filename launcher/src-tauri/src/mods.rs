@@ -153,7 +153,7 @@ fn check_dir(dir: &Path) -> Result<bool> {
 
 fn runner(config: &Config) -> Result<&Path> {
     let exe = &config.paths.larp_exe;
-    let dir = exe.parent().context("Choose the VODKA core in Settings → Folders first.")?;
+    let dir = exe.parent().context("Select the ICEBR runtime in Settings → Folders first.")?;
     ensure!(
         check_dir(dir)?
             && exe
@@ -237,6 +237,11 @@ pub fn validate_extra_dir(config: &Config, path: &Path) -> Result<PathBuf> {
             );
         }
     }
+    let in_foreign_install = resolved.ancestors().any(|dir| {
+        ["icebr.exe", "icebr-launcher.exe", "vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
+            .iter()
+            .any(|name| dir.join(name).is_file())
+    });
     let reserved = resolved
         .ancestors()
         .filter_map(Path::file_name)
@@ -249,12 +254,13 @@ pub fn validate_extra_dir(config: &Config, path: &Path) -> Result<PathBuf> {
                 )
         });
     ensure!(
-        !reserved
+        (is_default || !in_foreign_install)
+            && !reserved
             && ![&paths.data_dir, &paths.cache_dir, &paths.shader_replace]
                 .iter()
                 .any(|p| inside(p))
             && !config.launch.mfg_unlocker.parent().is_some_and(inside),
-        "Choose a dedicated mods folder outside runtime, data and system folders"
+        "Choose a dedicated mods folder outside ICEBR/LARP installations, runtime, data and system folders"
     );
     ensure!(
         (is_default || (!inside(&paths.game_dir) && !runner_dir.is_some_and(inside)))
@@ -292,8 +298,18 @@ fn resolve_extra(config: &Config, inherited: Option<PathBuf>) -> Result<Option<P
     dir.map(|dir| validate_extra_dir(config, &dir)).transpose()
 }
 
+fn inherited_mods_dir(icebr: Option<std::ffi::OsString>, larp: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    icebr
+        .filter(|value| !value.is_empty())
+        .or_else(|| larp.filter(|value| !value.is_empty()))
+        .map(PathBuf::from)
+}
+
 pub fn extra_dir(config: &Config) -> Result<Option<PathBuf>> {
-    resolve_extra(config, env::var_os("LARP_MODS_DIR").map(PathBuf::from))
+    resolve_extra(
+        config,
+        inherited_mods_dir(env::var_os("ICEBR_MODS_DIR"), env::var_os("LARP_MODS_DIR")),
+    )
 }
 
 fn loaded_name(name: &str) -> (&str, bool) {
@@ -867,13 +883,13 @@ mod tests {
             let temp = tempfile::tempdir().unwrap();
             let root = temp.path().join("runner");
             let mut config = Config::default();
-            config.paths.larp_exe = root.join("vodka.exe");
+            config.paths.larp_exe = root.join("icebr.exe");
             config.paths.mods_dir = temp.path().join("user mods");
             config.paths.game_dir = temp.path().join("game");
             for dir in [&root, &config.paths.mods_dir, &config.paths.game_dir] {
                 fs::create_dir(dir).unwrap();
             }
-            fs::write(&config.paths.larp_exe, []).unwrap();
+            fs::write(&config.paths.larp_exe, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
             Self {
                 _temp: temp,
                 root,
@@ -902,7 +918,17 @@ mod tests {
         assert!(open_target(&f.config, "default").is_err());
         assert!(!game.join("mods").exists());
         f.config.paths.larp_exe = game.join("portable.exe");
-        fs::write(&f.config.paths.larp_exe, [])?;
+        fs::write(
+            &f.config.paths.larp_exe,
+            b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;",
+        )?;
+        assert!(open_target(&f.config, "default").is_err());
+        assert!(!game.join("mods").exists());
+        f.config.paths.larp_exe = game.join("icebr.exe");
+        fs::write(
+            &f.config.paths.larp_exe,
+            b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;",
+        )?;
         assert_eq!(open_target(&f.config, "default")?, game.join("mods"));
         Ok(())
     }
@@ -961,6 +987,30 @@ mod tests {
         let dirs = native_folders(c, resolve_extra(c, Some(default)), &mut Vec::new());
         assert_eq!(dirs.len(), 1);
         assert!(dirs[0].from_env && dirs[0].default);
+        Ok(())
+    }
+
+    #[test]
+    fn public_icebr_mods_override_precedes_legacy_larp_alias() {
+        assert_eq!(
+            inherited_mods_dir(Some("ICEBR".into()), Some("LARP".into())),
+            Some(PathBuf::from("ICEBR"))
+        );
+        assert_eq!(
+            inherited_mods_dir(None, Some("LARP".into())),
+            Some(PathBuf::from("LARP"))
+        );
+        assert_eq!(inherited_mods_dir(Some("".into()), None), None);
+    }
+
+    #[test]
+    fn custom_mods_folder_inside_icebr_install_is_rejected() -> Result<()> {
+        let f = Fixture::new();
+        let foreign = f._temp.path().join("ICEBR");
+        let mods = foreign.join("mods");
+        fs::create_dir_all(&mods)?;
+        fs::write(foreign.join("icebr.exe"), b"foreign runtime")?;
+        assert!(validate_extra_dir(&f.config, &mods).is_err());
         Ok(())
     }
 

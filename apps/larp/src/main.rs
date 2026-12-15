@@ -19,6 +19,7 @@ mod subrender;
 mod translate;
 mod weather;
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use anyhow::Result;
@@ -70,16 +71,64 @@ fn tune_allocator() {
     }
 }
 
-/// The build's identity (`build.rs` `build_id`), kept in the executable as
-/// `VODKA-BUILD-ID:<id>;` for the release script to check and logged at start.
+
+/// Map the public ICEBR_* environment namespace to the inherited internal
+/// LARP_* keys used by the compatibility layer. ICEBR always takes precedence.
+fn icebr_environment_aliases(
+    vars: impl IntoIterator<Item = (OsString, OsString)>,
+) -> Vec<(OsString, OsString)> {
+    let mut vars: Vec<_> = vars.into_iter().collect();
+    vars.sort_by(|(left_key, left_value), (right_key, right_value)| {
+        left_key
+            .to_string_lossy()
+            .to_ascii_uppercase()
+            .cmp(&right_key.to_string_lossy().to_ascii_uppercase())
+            .then_with(|| left_value.cmp(right_value))
+            .then_with(|| left_key.cmp(right_key))
+    });
+    let mut mapped = Vec::new();
+    for (key, value) in vars {
+        let Some(name) = key.to_str() else { continue };
+        let Some(prefix) = name.get(..6) else { continue };
+        if !prefix.eq_ignore_ascii_case("ICEBR_") {
+            continue;
+        }
+        let Some(suffix) = name.get(6..) else { continue };
+        if suffix.is_empty() {
+            continue;
+        }
+        let alias = OsString::from(format!("LARP_{}", suffix.to_ascii_uppercase()));
+        // Keep the first ICEBR value when differently-cased or repeated
+        // public keys normalize to the same inherited runtime key.
+        if !mapped.iter().any(|(existing, _)| existing == &alias) {
+            mapped.push((alias, value));
+        }
+    }
+    mapped
+}
+
+fn apply_icebr_environment_aliases() {
+    for (key, value) in icebr_environment_aliases(std::env::vars_os()) {
+        // SAFETY: this runs at the start of main, before runtime worker threads
+        // or libraries that read the process environment are initialized.
+        unsafe { std::env::set_var(key, value) };
+    }
+}
+
+/// Stable identity marker used by the ICEBR launcher to reject foreign runtimes.
+/// This is deliberately independent of the executable filename.
 #[used]
-static BUILD_ID: &str = concat!("VODKA-BUILD-ID:", env!("VODKA_BUILD_ID"), ";");
+static ICEBR_RUNTIME_IDENTITY: &str = concat!("ICEBR-RUNTIME-ID;", env!("CARGO_PKG_VERSION"), ";");
+
+/// Build provenance marker retained for release packaging and diagnostics.
+#[used]
+static BUILD_ID: &str = concat!("ICEBR-BUILD-ID:", env!("ICEBR_BUILD_ID"), ";");
 
 #[derive(Parser)]
 #[command(
-    name = "vodka",
+    name = "icebr",
     version,
-    about = "VODKA — Run an Xbox Series title natively on Windows"
+    about = "ICEBR — Run an Xbox Series title natively on Windows"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -91,7 +140,7 @@ enum Command {
     /// Replay a private descriptor table trace on the CPU with the title closed.
     #[cfg(feature = "replay")]
     ReplayTables {
-        /// Complete .vkt captured with LARP_TABLE_REPLAY_CAPTURE.
+        /// Complete .vkt captured with ICEBR_TABLE_REPLAY_CAPTURE.
         capture: PathBuf,
         /// New directory for the verification report and timing samples.
         #[arg(long)]
@@ -106,7 +155,7 @@ enum Command {
     /// Replay one private HDR sharpening capture without starting the title.
     #[cfg(feature = "replay")]
     Replay {
-        /// A complete .vkr captured with LARP_REPLAY_CAPTURE.
+        /// A complete .vkr captured with ICEBR_REPLAY_CAPTURE.
         capture: PathBuf,
         /// New directory for raw samples, metadata and HLSL.
         #[arg(long)]
@@ -130,7 +179,7 @@ enum Command {
     },
     /// Aggregate the imports of every PE image under the given paths and
     /// show which ones our runtime covers. Defaults to the game directory
-    /// (`LARP_GAME_DIR`).
+    /// (`ICEBR_GAME_DIR`).
     Census {
         paths: Vec<PathBuf>,
         /// Do not count host pass-through as covered.
@@ -162,7 +211,7 @@ enum Command {
     /// translator and report what it cannot handle yet.
     Translate {
         paths: Vec<PathBuf>,
-        /// Check emitted DXIL with dxil.dll's validator (`LARP_DXIL`,
+        /// Check emitted DXIL with dxil.dll's validator (`ICEBR_DXIL`,
         /// else the newest Windows SDK's).
         #[arg(long)]
         validate: bool,
@@ -177,7 +226,7 @@ enum Command {
         #[arg(long)]
         jobs: Option<usize>,
     },
-    /// Pre-warm the gameplay disk shader cache (`LARP_CACHE_DIR/shaders`)
+    /// Pre-warm the gameplay disk shader cache (`ICEBR_CACHE_DIR/shaders`)
     /// using the exact same host device limits and cache key as `larp run`.
     PrepareShaders {
         paths: Vec<PathBuf>,
@@ -223,8 +272,8 @@ enum Command {
         #[arg(last = true)]
         title_args: Vec<String>,
     },
-    /// Show the paths the environment gives (`LARP_GAME_DIR`,
-    /// `LARP_CACHE_DIR`, `LARP_DATA_DIR`) and check them.
+    /// Show the paths the environment gives (`ICEBR_GAME_DIR`,
+    /// `ICEBR_CACHE_DIR`, `ICEBR_DATA_DIR`) and check them.
     Config,
     /// Put NVIDIA's shader heap setting into this program's driver profile
     /// (`larp-gpu` `nvprofile.rs`). Exit code 0 set, 1 failed, 2 needs
@@ -247,6 +296,7 @@ enum Console {
 }
 
 fn main() -> Result<()> {
+    apply_icebr_environment_aliases();
     #[cfg(windows)]
     tune_allocator();
     larp_core::logging::init();
@@ -265,9 +315,9 @@ fn main() -> Result<()> {
         target_feature = "sse4.2",
         target_feature = "cmpxchg16b",
     ))]
-    std::hint::black_box("VODKA-CPU:x86-64-v3;");
+    std::hint::black_box("ICEBR-CPU:x86-64-v3;");
     // Logs the whole marker so link-time optimisation cannot drop its text.
-    tracing::info!(build = std::hint::black_box(BUILD_ID), "vodka build");
+    tracing::info!(build = std::hint::black_box(BUILD_ID), runtime = std::hint::black_box(ICEBR_RUNTIME_IDENTITY), "ICEBR runtime build");
     larp_tracy::thread_name("larp-main");
     larp_tracy::wait_for_profiler();
     let cli = Cli::parse();
@@ -305,9 +355,9 @@ fn main() -> Result<()> {
             list,
             jobs,
         } => {
-            // `LARP_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
+            // `ICEBR_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
             // there, with the end of the title's slots that follows from it.
-            if let Some(n) = std::env::var("LARP_VIEW_LIMIT").ok().and_then(|v| v.parse().ok()) {
+            if let Some(n) = std::env::var("ICEBR_VIEW_LIMIT").ok().and_then(|v| v.parse().ok()) {
                 larp_hle::translate_as_host(n);
             }
             if pipelines {
@@ -367,35 +417,64 @@ fn show_config() -> Result<()> {
     Ok(())
 }
 
-/// Paths given on the command line, or the game directory (`LARP_GAME_DIR`).
+/// Paths given on the command line, or the game directory (`ICEBR_GAME_DIR`).
 pub(crate) fn default_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
     if !paths.is_empty() {
         return Ok(paths);
     }
     let game = larp_core::Config::load()?.game_dir;
-    anyhow::ensure!(game.is_some(), "no paths given and LARP_GAME_DIR is not set");
+    anyhow::ensure!(game.is_some(), "no paths given and ICEBR_GAME_DIR is not set");
     Ok(game.into_iter().collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn alias_deduplication_is_deterministic_for_case_collisions() {
+        let first = icebr_environment_aliases([
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("legacy")),
+            (OsString::from("icebr_data_dir"), OsString::from("C:/ICEBR/data")),
+        ]);
+        let second = icebr_environment_aliases([
+            (OsString::from("icebr_data_dir"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("legacy")),
+        ]);
+        assert_eq!(first, second);
+        assert_eq!(first[0].1, OsString::from("C:/ICEBR/data"));
+    }
+
+    #[test]
+    fn public_icebr_environment_variables_map_to_internal_runtime_keys() {
+        let mapped = icebr_environment_aliases([
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("icebr_mods_dir"), OsString::from("C:/ICEBR/mods")),
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("legacy")),
+            (OsString::from("ICEBR_"), OsString::from("ignored")),
+        ]);
+        assert_eq!(mapped, [
+            (OsString::from("LARP_DATA_DIR"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("LARP_MODS_DIR"), OsString::from("C:/ICEBR/mods")),
+        ]);
+    }
+
     use clap::error::ErrorKind;
 
     #[test]
     fn nvprofile_answers_to_nv_profile_too() {
         for name in ["nvprofile", "nv-profile"] {
-            let cli = Cli::try_parse_from(["vodka", name]).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let cli = Cli::try_parse_from(["icebr", name]).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(matches!(cli.command, Command::Nvprofile), "{name}");
-            let help = Cli::try_parse_from(["vodka", name, "--help"]).err().expect("subcommand help");
+            let help = Cli::try_parse_from(["icebr", name, "--help"]).err().expect("subcommand help");
             assert_eq!(help.kind(), ErrorKind::DisplayHelp, "{name}");
         }
-        assert!(Cli::try_parse_from(["vodka", "nv_profile"]).is_err());
+        assert!(Cli::try_parse_from(["icebr", "nv_profile"]).is_err());
     }
 
     #[test]
     fn nvprofile_alias_is_visible_in_help() {
-        let help = Cli::try_parse_from(["vodka", "--help"]).err().expect("top-level help");
+        let help = Cli::try_parse_from(["icebr", "--help"]).err().expect("top-level help");
         assert_eq!(help.kind(), ErrorKind::DisplayHelp);
         let text = help.to_string();
         assert!(text.split_whitespace().any(|word| word == "nvprofile"), "{text}");

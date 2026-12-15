@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
 import { advancedEngineFields, graphicsTabFields, postfxFields, upscalingTabFields, worldFields } from '../src/controls.ts'
 import { ShaderStats } from '../src/shaderStats.ts'
+import { supportsMfgUnlocker } from '../src/runtimePlan.ts'
 import { launcherScript, statements } from './launcher-source.mjs'
 
 // Exercise the actual page logic, mocking only the host, storage and queues.
@@ -25,7 +26,9 @@ function fixture(nvidia = true) {
   const writes = []
   const state = {
     advancedEngineFields, graphicsTabFields, postfxFields, upscalingTabFields, worldFields, elements, writes,
-    ready: true, hardwarePending: false, values: { frame_rate: '40' }, pendingSettingWrites: {},
+    ready: true, hardwarePending: false,
+    hardware: nvidia ? { vendorId: 0x10de, gpu: 'NVIDIA GeForce RTX 3070' } : { vendorId: 0x1002, gpu: 'AMD Radeon' },
+    supportsMfgUnlocker, values: { frame_rate: '40' }, pendingSettingWrites: {},
     config: { launch: { console: 'series-s', resolution: '1920x1080' }, paths: { cacheDir: 'cache' } },
     shaderStats: new ShaderStats(), telemetry: { startedAt: 1000 }, Date: { now: () => 11000 },
     setupChecks: [], selectedRuntimes: () => ({ pending: [], recommended: [] }),
@@ -59,7 +62,7 @@ test('presets use one batch, preserve resolution and cap, and describe actual GP
       assert.equal(batch.crowd_density, density)
       assert.equal(batch.traffic_density, density)
       assert.equal(batch.reflex, nvidia ? 'on' : undefined)
-      assert.equal(s.config.launch.useMfgUnlocker, nvidia ? true : undefined)
+      assert.equal(s.config.launch.useMfgUnlocker, nvidia)
       assert.equal(s.config.launch.console, id === 'quality' ? 'series-x' : 'series-s')
       assert.equal(s.config.launch.resolution, '1920x1080')
       assert.equal(s.values.frame_rate, '40')
@@ -136,7 +139,7 @@ test('footer has no idle status, can cancel with missing data, and estimates rem
   assert.equal(s.statusText(), '')
   assert.equal(s.playHeading()[0], 'Play')
   s.firstRunPending = true
-  assert.deepEqual([...s.playHeading()], ['Set up VODKA', 'VODKA finds most things on its own.'])
+  assert.deepEqual([...s.playHeading()], ['Set up ICEBR', 'ICEBR finds most things on its own.'])
   assert.equal(s.statusText(), '')
   s.firstRunPending = false
   s.ready = false

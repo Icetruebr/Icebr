@@ -24,7 +24,8 @@ impl LaunchContext {
         let mut cmd = command(&c.paths.larp_exe);
         cmd.current_dir(root);
         for (key, _) in std::env::vars_os() {
-            if crate::process::is_managed_larp_env(&key.to_string_lossy().to_ascii_uppercase()) {
+            let upper = key.to_string_lossy().to_ascii_uppercase();
+            if upper.starts_with("ICEBR_") || crate::process::is_managed_larp_env(&upper) {
                 cmd.env_remove(key);
             }
         }
@@ -64,7 +65,7 @@ impl RunningChild {
     ) -> Result<Self> {
         use anyhow::Context;
         Ok(Self {
-            child: installation.spawn(cmd).context("Starting vodka.exe")?,
+            child: installation.spawn(cmd).context("Starting the ICEBR runtime")?,
         })
     }
     pub(crate) fn poll(&mut self, cancel: bool) -> Result<Option<std::process::ExitStatus>> {
@@ -84,9 +85,9 @@ impl LaunchContext {
         changes
     }
     pub(crate) fn warp(&self) -> Option<std::ffi::OsString> {
-        std::env::var_os("LARP_WARP")
+        std::env::var_os("ICEBR_WARP").or_else(|| std::env::var_os("LARP_WARP"))
     }
     pub(crate) fn mouse_override(&self) -> Option<std::ffi::OsString> {
-        std::env::var_os("LARP_MOUSE_RAW_THREAD")
+        std::env::var_os("ICEBR_MOUSE_RAW_THREAD").or_else(|| std::env::var_os("LARP_MOUSE_RAW_THREAD"))
     }
 }

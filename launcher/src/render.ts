@@ -17,7 +17,7 @@ import {
   type SegmentedOption,
 } from './controls'
 import { getLanguage, t } from './i18n'
-import { runtimePlan, vendor } from './runtimePlan'
+import { runtimePlan, supportsMfgUnlocker, vendor } from './runtimePlan'
 import { state } from './state'
 import { type Definition, type LaunchOptions, type Paths, type SetupCheck, type Values } from './types'
 import { esc, renderChoices, renderSwitch } from './ui'
@@ -175,7 +175,7 @@ function dlssFgStackState(): {
   }
   const dlssReady = ok('dlss')
   const streamlineReady = ok('streamline')
-  const mfgReady = ok('mfg')
+  const mfgReady = !supportsMfgUnlocker(state.hardware) || ok('mfg')
   const missingIds: string[] = []
   if (!dlssReady) missingIds.push('dlss')
   if (!streamlineReady) missingIds.push('streamline')
@@ -195,8 +195,11 @@ function runtimeNote(id: 'dlss' | 'xess'): string {
   if (settingValue('frame_generator') !== 'dlss' || getFieldDimState('frame_generator').disabled) return ''
   const stack = dlssFgStackState()
   if (!isNvidiaGpu() || !stack.checked || (stack.streamlineReady && stack.mfgReady)) return ''
+  const requirement = supportsMfgUnlocker(state.hardware)
+    ? "RTX 20/30/40 needs Streamline and MFG-Unlocker for DLSS Frame Generation. Until they're installed, the game uses FSR."
+    : "DLSS Frame Generation needs Streamline for this GPU. Until it is installed, the game uses FSR."
   return `<div class="quick-runtime" role="note">
-    <span>${tx("RTX 20/30/40 needs Streamline and MFG-Unlocker for DLSS Frame Generation. Until they're installed, the game uses FSR.")}</span>
+    <span>${tx(requirement)}</span>
     <button class="btn sm" type="button" data-action="install-dlss-fg">${tx('Install')}</button>
   </div>`
 }
@@ -255,7 +258,8 @@ function getFieldDimState(key: string): { disabled: boolean; offHint?: string } 
     // Resolve Auto at click time so the generator and multiplier share one save.
     if (state.hardwarePending) return { disabled: true, offHint: t('Detecting…') }
   }
-  if (key === 'useMfgUnlocker') {
+  if (key === 'useMfgUnlocker' || key === 'mfgUnlocker') {
+    if (!supportsMfgUnlocker(state.hardware)) return { disabled: true, offHint: t('The compatibility unlocker is supported only on detected RTX 20/30/40 GPUs. RTX 50 uses the native DLSS Frame Generation path.') }
     if (fgOff) return { disabled: true, offHint: t('Turn on Frame Generation above to use MFG-Unlocker.') }
     if (gen === 'fsr' || gen === 'xess') return { disabled: true, offHint: t('Only used with DLSS Frame Generation.') }
   }
@@ -483,7 +487,7 @@ function renderLaunchFieldRow(field: LaunchFieldMeta): string {
   }
   if (field.key === 'dsInput' && val === 'sdl') {
     desc = t('SDL requires SDL3.dll. Trigger and light bar settings are saved for Auto or Native. USB haptics remain available.')
-    // Runtime checks cover the executable folder only. A custom LARP_SDL_PATH
+    // Runtime checks cover the executable folder only. A custom ICEBR_SDL_PATH
     // can still work, and a missing license alone does not prevent SDL loading.
     const sdl = state.runtimesChecked && state.packages.find(pkg => pkg.id === 'sdl')
     if (sdl && (sdl.missing.includes('SDL3.dll') || sdl.mismatched.includes('SDL3.dll'))) {

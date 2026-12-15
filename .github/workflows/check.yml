@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   check:
+    # Match the v0.7.2 reference build environment; its workflow used windows-2025
+    # and selected the newest installed Windows Kits DXC.
     runs-on: windows-2025
     timeout-minutes: 90
     defaults:

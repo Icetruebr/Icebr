@@ -1,6 +1,7 @@
 use std::{
     env, fs,
-    path::{Path, PathBuf},
+    io::Read,
+    path::{Component, Path, PathBuf},
 };
 
 use anyhow::{Context, Result, ensure};
@@ -35,7 +36,7 @@ pub struct Paths {
     pub cache_dir: PathBuf,
     pub bindings: PathBuf,
     pub shader_replace: PathBuf,
-    /// Extra mods folder (`LARP_MODS_DIR`), searched before `mods` beside vodka.exe.
+    /// Extra mods folder (`ICEBR_MODS_DIR`), searched before `mods` beside icebr.exe.
     pub mods_dir: PathBuf,
 }
 
@@ -150,7 +151,7 @@ impl Default for LaunchOptions {
             ds_lightbar: "dynamic".into(),
             ds_haptics: true,
             dstorage_cache_gb: None,
-            use_mfg_unlocker: true,
+            use_mfg_unlocker: false,
             mfg_unlocker: PathBuf::new(),
         }
     }
@@ -379,6 +380,11 @@ impl Config {
                 "Invalid theme color {key}"
             );
         }
+        if !self.paths.bindings.as_os_str().is_empty()
+            && !self.paths.game_dir.as_os_str().is_empty()
+        {
+            validate_bindings_target(&self.paths.game_dir, &self.paths.bindings)?;
+        }
         Ok(())
     }
 }
@@ -390,11 +396,142 @@ pub fn absolute(path: &Path) -> Result<PathBuf> {
 }
 
 fn is_in_source_tree(path: &Path) -> bool {
-    path.ancestors().any(|dir| dir.join(".larp-root").is_file())
+    path.ancestors().any(|dir| dir.join(".icebr-root").is_file())
+}
+
+fn resolved_path(path: &Path) -> Result<PathBuf> {
+    let mut cursor = path;
+    while !cursor.exists() {
+        cursor = cursor.parent().context("This drive does not exist")?;
+    }
+    let mut resolved = cursor.canonicalize()?;
+    let suffix = path.strip_prefix(cursor)?;
+    for component in suffix.components() {
+        match component {
+            Component::Normal(part) => resolved.push(part),
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            Component::CurDir => {}
+            Component::Prefix(_) | Component::RootDir => {}
+        }
+    }
+    Ok(resolved)
+}
+
+fn path_key(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_ascii_lowercase()
+}
+
+fn paths_overlap(left: &Path, right: &Path) -> bool {
+    let left = path_key(left);
+    let right = path_key(right);
+    left == right || left.starts_with(&(right.clone() + "\\")) || right.starts_with(&(left + "\\"))
+}
+
+/// Prevent ICEBR's writable trees from sharing VODKA's known legacy state or runtime folder.
+fn legacy_state_paths(appdata: Option<&Path>, local: Option<&Path>) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    if let Some(roaming) = appdata {
+        paths.push(roaming.join("app.skuza.vodka").join("data"));
+        paths.push(roaming.join("app.skuza.vodka").join("cache"));
+    }
+    if let Some(local) = local {
+        paths.extend([
+            local.join("app.skuza.vodka").join("data"),
+            local.join("app.skuza.vodka").join("cache"),
+            local.join("larp").join("data"),
+            local.join("larp").join("cache"),
+        ]);
+    }
+    paths
+}
+
+fn reject_vodka_state_collision_at(
+    path: &Path,
+    appdata: Option<&Path>,
+    local: Option<&Path>,
+) -> Result<()> {
+    let target = resolved_path(path)?;
+    for legacy in legacy_state_paths(appdata, local) {
+        let legacy_resolved = resolved_path(&legacy).unwrap_or(legacy);
+        ensure!(
+            !paths_overlap(&target, &legacy_resolved),
+            "ICEBR data/cache cannot overlap VODKA's legacy data or cache folders. Choose a separate ICEBR folder."
+        );
+    }
+    for dir in target.ancestors() {
+        if ["icebr.exe", "icebr-launcher.exe", "vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
+            .iter()
+            .any(|name| dir.join(name).is_file())
+        {
+            anyhow::bail!(
+                "ICEBR data/cache cannot be stored inside a VODKA/LARP installation. Choose a separate ICEBR folder."
+            );
+        }
+    }
+    Ok(())
+}
+
+fn reject_vodka_state_collision(path: &Path) -> Result<()> {
+    let appdata = env::var_os("APPDATA").map(PathBuf::from);
+    let local = env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    reject_vodka_state_collision_at(path, appdata.as_deref(), local.as_deref())
+}
+
+pub fn validate_bindings_target(game_dir: &Path, path: &Path) -> Result<()> {
+    ensure!(
+        game_dir.is_dir(),
+        "Select the game folder before configuring key bindings."
+    );
+    ensure!(
+        path.is_absolute() && path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("ini")),
+        "Select an absolute .ini file for key bindings."
+    );
+    let target = resolved_path(path)?;
+    let game = resolved_path(game_dir)?;
+    ensure!(
+        !paths_overlap(&target, &game),
+        "Key bindings must be stored outside the game folder. ICEBR uses its private data folder by default."
+    );
+    Ok(())
+}
+
+pub fn validate_state_paths(paths: &Paths) -> Result<()> {
+    let data = resolved_path(&data_dir(&paths.data_dir)?)?;
+    let cache = resolved_path(&writable_dir(&paths.cache_dir)?)?;
+    ensure!(
+        !paths_overlap(&data, &cache),
+        "ICEBR data and cache folders must be separate and must not contain one another."
+    );
+    if !paths.game_dir.as_os_str().is_empty() {
+        let game = resolved_path(&paths.game_dir)?;
+        ensure!(
+            !paths_overlap(&data, &game) && !paths_overlap(&cache, &game),
+            "ICEBR data/cache folders must remain outside the game directory."
+        );
+        if !paths.bindings.as_os_str().is_empty() {
+            validate_bindings_target(&paths.game_dir, &paths.bindings)?;
+        }
+    }
+    if let Some(runtime_dir) = paths.larp_exe.parent()
+        && !runtime_dir.as_os_str().is_empty()
+    {
+        let runtime = resolved_path(runtime_dir)?;
+        ensure!(
+            !paths_overlap(&data, &runtime) && !paths_overlap(&cache, &runtime),
+            "ICEBR data/cache folders must remain outside the runtime directory."
+        );
+    }
+    Ok(())
 }
 
 pub fn writable_dir(path: &Path) -> Result<PathBuf> {
     let path = absolute(path)?;
+    reject_vodka_state_collision(&path)?;
     let parent = path
         .ancestors()
         .find(|dir| dir.exists())
@@ -418,28 +555,67 @@ pub fn data_dir(path: &Path) -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// A custom runner may have any name, including in the title directory.
-/// Check both the saved name and the file it points at before launching (#1456).
+/// ICEBR only launches a runtime carrying both fork identity and build provenance.
+/// These markers are embedded by apps/larp at compile time; the executable is never run
+/// merely to identify it.
+const ICEBR_RUNTIME_MARKER: &[u8] = b"ICEBR-RUNTIME-ID;";
+const ICEBR_BUILD_MARKER: &[u8] = b"ICEBR-BUILD-ID:";
+
+fn has_embedded_marker(path: &Path, marker: &[u8]) -> Result<bool> {
+    let mut file = fs::File::open(path)
+        .with_context(|| format!("Opening selected runtime {}", path.display()))?;
+    let mut chunk = [0u8; 64 * 1024];
+    let mut carry = Vec::new();
+
+    loop {
+        let read = file.read(&mut chunk)?;
+        if read == 0 {
+            return Ok(false);
+        }
+        let mut scan = carry;
+        scan.extend_from_slice(&chunk[..read]);
+        if scan.windows(marker.len()).any(|part| part == marker) {
+            return Ok(true);
+        }
+        let keep = marker.len().saturating_sub(1);
+        carry = scan[scan.len().saturating_sub(keep)..].to_vec();
+    }
+}
+
+/// A custom path is accepted only when the executable carries ICEBR identity and provenance.
 pub fn validate_runner_target(path: &Path) -> Result<()> {
     let resolved = path.canonicalize().ok();
-    check_runner_names(path, resolved.as_deref())
+    check_runner_names(path, resolved.as_deref())?;
+    ensure!(
+        has_embedded_marker(path, ICEBR_RUNTIME_MARKER)?
+            && has_embedded_marker(path, ICEBR_BUILD_MARKER)?,
+        "This executable is not a verifiable ICEBR runtime build. Select an icebr.exe produced by the ICEBR build process."
+    );
+    Ok(())
 }
 
 fn check_runner_names(path: &Path, resolved: Option<&Path>) -> Result<()> {
     const LAUNCHER: &str =
-        "That is the launcher itself. Check the VODKA core in Settings → Folders.";
+        "That is the launcher itself. Select the ICEBR runtime in Settings → Folders.";
     for candidate in std::iter::once(path).chain(resolved) {
         if let Some(name) = candidate.file_name() {
             ensure!(
                 !name.eq_ignore_ascii_case(GAME_EXE),
-                "Check the VODKA core in Settings → Folders."
+                "Select the ICEBR runtime in Settings → Folders."
             );
             ensure!(
-                !name.eq_ignore_ascii_case("vodka-launcher.exe")
+                !name.eq_ignore_ascii_case("icebr-launcher.exe")
+                    && !name.eq_ignore_ascii_case("vodka-launcher.exe")
                     && !name.eq_ignore_ascii_case("larp-launcher.exe"),
                 LAUNCHER
             );
         }
+    }
+    if let Some(resolved) = resolved {
+        ensure!(
+            resolved.file_name().is_some_and(|name| name.eq_ignore_ascii_case("icebr.exe")),
+            "Select the ICEBR runtime executable (icebr.exe) in Settings → Folders."
+        );
     }
     if let Some(given) = resolved
         && let Ok(current) = env::current_exe().and_then(|p| p.canonicalize())
@@ -463,7 +639,7 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
                     && path
                         .extension()
                         .is_some_and(|ext| ext.eq_ignore_ascii_case("exe")),
-                "Check the VODKA core in Settings → Folders."
+                "Select the ICEBR runtime in Settings → Folders."
             );
             validate_runner_target(path)?;
         }
@@ -502,30 +678,9 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
 }
 
 #[cfg(any(windows,test))]
-pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
-    let is_legacy_name = paths
-        .larp_exe
-        .file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"));
-    if is_legacy_name
-        && let Some(parent) = paths.larp_exe.parent()
-    {
-        let sibling = parent.join("vodka.exe");
-        if sibling.is_file() {
-            paths.larp_exe = sibling;
-            return true;
-        }
-    }
-    if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
-        && let Some(dir) = beside
-    {
-        let beside_vodka = dir.join("vodka.exe");
-        if beside_vodka.is_file() {
-            paths.larp_exe = beside_vodka;
-            return true;
-        }
-    }
+pub fn migrate_core_exe(_: &mut Paths, _: Option<&Path>) -> bool {
+    // Never migrate an ICEBR installation to a VODKA/LARP executable.
+    // Runtime selection must be explicit and pass validate_runner_target().
     false
 }
 
@@ -534,15 +689,90 @@ mod tests {
     use super::*;
 
     #[test]
+    fn writable_state_rejects_a_vodka_runtime_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let runtime = temp.path().join("VODKA");
+        fs::create_dir_all(runtime.join("data")).unwrap();
+        fs::write(runtime.join("vodka.exe"), b"foreign runtime").unwrap();
+        assert!(writable_dir(&runtime.join("data")).is_err());
+    }
+
+    #[test]
+    fn writable_state_rejects_roaming_vodka_data() {
+        let temp = tempfile::tempdir().unwrap();
+        let appdata = temp.path().join("Roaming");
+        let legacy = appdata.join("app.skuza.vodka").join("data");
+        fs::create_dir_all(&legacy).unwrap();
+        assert!(
+            reject_vodka_state_collision_at(&legacy.join("new"), Some(&appdata), None).is_err()
+        );
+        let separate = temp.path().join("ICEBR/data");
+        fs::create_dir_all(separate.parent().unwrap()).unwrap();
+        assert!(reject_vodka_state_collision_at(&separate, Some(&appdata), None).is_ok());
+    }
+
+    #[test]
+    fn bindings_target_cannot_write_inside_game_directory() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path().join("game");
+        fs::create_dir_all(&game).unwrap();
+        let inside = game.join("bindings.ini");
+        let outside = temp.path().join("ICEBR/data/bindings.ini");
+        fs::create_dir_all(outside.parent().unwrap()).unwrap();
+        assert!(validate_bindings_target(&game, &inside).is_err());
+        assert!(validate_bindings_target(&game, &outside).is_ok());
+    }
+
+    #[test]
+    fn state_paths_reject_data_cache_overlap_and_game_directory_writes() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path().join("game");
+        fs::create_dir_all(&game).unwrap();
+        fs::write(game.join(GAME_EXE), b"fixture").unwrap();
+        let base = temp.path().join("icebr");
+        let data = base.join("data");
+        let cache = data.join("cache");
+        let mut paths = Paths {
+            game_dir: game,
+            larp_exe: base.join("icebr.exe"),
+            data_dir: data.clone(),
+            cache_dir: cache,
+            ..Paths::default()
+        };
+        assert!(validate_state_paths(&paths).is_err());
+        paths.cache_dir = base.join("cache");
+        paths.data_dir = paths.game_dir.join("icebr-data");
+        assert!(validate_state_paths(&paths).is_err());
+    }
+
+    #[test]
+    fn runner_requires_the_embedded_icebr_identity() {
+        let dir = tempfile::tempdir().unwrap();
+        let foreign = dir.path().join("vodka.exe");
+        fs::write(&foreign, b"MZ\0VODKA-BUILD-ID:foreign;").unwrap();
+        assert!(validate_runner_target(&foreign).is_err());
+
+        let icebr = dir.path().join("icebr.exe");
+        fs::write(&icebr, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:dev;").unwrap();
+        assert!(validate_runner_target(&icebr).is_ok());
+
+        let identity_only = dir.path().join("identity-only.exe");
+        fs::write(&identity_only, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;").unwrap();
+        assert!(validate_runner_target(&identity_only).is_err());
+    }
+
+    #[test]
     fn runner_check_uses_both_selected_and_resolved_names() {
         let alias = Path::new("custom-runner.exe");
         let game = Path::new(GAME_EXE);
-        let launcher = Path::new("VODKA-Launcher.exe");
+        let launcher = Path::new("ICEBR-Launcher.exe");
         assert!(check_runner_names(alias, Some(game)).is_err());
         assert!(check_runner_names(game, Some(alias)).is_err());
         assert!(check_runner_names(alias, Some(launcher)).is_err());
         assert!(check_runner_names(launcher, None).is_err());
-        assert!(check_runner_names(alias, Some(Path::new("vodka.exe"))).is_ok());
+        assert!(check_runner_names(alias, Some(Path::new("icebr.exe"))).is_ok());
+        assert!(check_runner_names(alias, Some(Path::new("vodka.exe"))).is_err());
+        assert!(check_runner_names(alias, Some(Path::new("larp.exe"))).is_err());
     }
 
     #[test]
@@ -660,18 +890,18 @@ mod tests {
     }
 
     #[test]
-    fn migrates_legacy_larp_exe_to_vodka_exe() {
+    fn legacy_runner_is_never_auto_migrated_to_icebr() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
-        let vodka = dir.path().join("vodka.exe");
+        let icebr = dir.path().join("icebr.exe");
         fs::write(&legacy, b"old").unwrap();
-        fs::write(&vodka, b"new").unwrap();
+        fs::write(&icebr, b"new").unwrap();
         let mut paths = Paths {
-            larp_exe: legacy,
+            larp_exe: legacy.clone(),
             ..Paths::default()
         };
-        assert!(migrate_core_exe(&mut paths, None));
-        assert_eq!(paths.larp_exe, vodka);
+        assert!(!migrate_core_exe(&mut paths, None));
+        assert_eq!(paths.larp_exe, legacy);
     }
 
     #[test]
@@ -698,27 +928,4 @@ mod tests {
         );
     }
 
-    #[cfg(windows)]
-    #[test]
-    fn existing_subdir_finds_portable_folders_only_when_present() {
-        let install = tempfile::tempdir().unwrap();
-        fs::create_dir(install.path().join("cache")).unwrap();
-        fs::write(install.path().join("data"), b"").unwrap();
-
-        assert_eq!(
-            crate::platform::existing_subdir(install.path(), "cache"),
-            Some(install.path().join("cache"))
-        );
-        assert_eq!(
-            crate::platform::existing_subdir(install.path(), "data"),
-            None,
-            "a file is not a folder"
-        );
-        assert_eq!(crate::platform::existing_subdir(install.path(), "missing"), None);
-        assert_eq!(
-            crate::platform::existing_subdir(Path::new(""), "src"),
-            None,
-            "an unset directory never resolves against the working directory"
-        );
-    }
 }

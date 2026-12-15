@@ -60,7 +60,6 @@ pub(super) fn overlay_theme_env(theme: &config::Theme) -> String {
 /// The `LARP_*` variables `prepare_command` sets (or leaves unset on purpose) from the
 /// launcher's settings. The settings page's own launch keys (`SETTINGS` entries with an `env`,
 /// such as `LARP_RESOLUTION`) are managed too, through [`is_managed_larp_env`].
-#[cfg(windows)]
 pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_LOG",
     "LARP_GAME_DIR",
@@ -103,7 +102,6 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
 /// A `LARP_*` variable (its name in upper case) the launcher owns: cleared before each launch
 /// so a value from an earlier run or the launcher's own environment cannot leak into this one.
 /// Any other `LARP_*` variable is a user's diagnostic or tuning override and passes through.
-#[cfg(windows)]
 pub(crate) fn is_managed_larp_env(upper_name: &str) -> bool {
     MANAGED_LARP_ENV_KEYS.contains(&upper_name)
         || SETTINGS
@@ -173,6 +171,13 @@ pub(super) fn build(
     config::validate_path("cacheDir", &paths.cache_dir)?;
     config::validate_path("shaderReplace", &paths.shader_replace)?;
 
+    // Both gameplay and shader preparation must use ICEBR's private data tree.
+    // Never let an omitted/relative path fall back to VODKA's legacy defaults.
+    let data = config::data_dir(&paths.data_dir)?;
+    child.env("LARP_DATA_DIR", &data);
+
+    config::validate_state_paths(paths)?;
+
     // Both run and prepare-shaders open this subdirectory. A valid cache
     // root can still contain a file or an inaccessible folder named shaders.
     let shaders = config::writable_dir(&paths.cache_dir.join("shaders"))?;
@@ -192,7 +197,7 @@ pub(super) fn build(
         );
         #[cfg(windows)]
         anyhow::bail!(
-            "Missing 'shader-replace' folder next to vodka.exe ({}). Extract the full vodka-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
+            "Missing 'shader-replace' folder next to icebr.exe ({}). Extract the full icebr-win64.zip archive (including the shader-replace folder) into one folder, not just the .exe files.",
             root.join("shader-replace").display()
         );
     };
@@ -200,9 +205,6 @@ pub(super) fn build(
     let launch = &config.launch;
     if kind == Kind::Shaders {
         // Match the screen effects selected during play without requiring a writable profile.
-        if paths.data_dir.is_absolute() {
-            child.env("LARP_DATA_DIR", &paths.data_dir);
-        }
         // shader_cache::pipeline_host bypasses the offline hardware host for WARP.
         // Keep software validation independent of gameplay's plugin settings.
         if (!crate::platform::WRAPPED && launch.prepare_mode != "balanced")
@@ -221,9 +223,9 @@ pub(super) fn build(
         if saved_bindings {
             config::validate_path("bindings", &paths.bindings)
                 .context("Key bindings file (Settings -> Keybinds)")?;
+            config::validate_bindings_target(&paths.game_dir, &paths.bindings)
+                .context("Key bindings file (Settings -> Keybinds)")?;
         }
-        let data = config::data_dir(&paths.data_dir)?;
-        child.env("LARP_DATA_DIR", data);
         let bindings_file = if saved_bindings {
             Some(paths.bindings.clone())
         } else if ctx.inherited("LARP_MNK_BINDINGS").is_some() {
@@ -236,8 +238,8 @@ pub(super) fn build(
                 root,
             ))
         } else {
-            // A stale saved path falls back just like an unset one (#311).
-            crate::bindings::write_resolved(
+            // A stale saved path uses ICEBR's private default location (#311).
+            Some(crate::bindings::write_resolved(
                 Path::new(""),
                 &paths.game_dir,
                 &paths.data_dir,
@@ -254,8 +256,7 @@ pub(super) fn build(
                     }
                     Ok(file.to_owned())
                 },
-            )
-            .ok()
+            )?)
         };
         if let Some(bindings) = bindings_file {
             child.env("LARP_MNK_BINDINGS", bindings);
@@ -303,11 +304,7 @@ pub(super) fn build(
                 .unwrap_or(dir.as_os_str()),
         );
     }
-    let saved_settings = if paths.data_dir.is_absolute() {
-        settings::load(&paths.data_dir).unwrap_or_default()
-    } else {
-        Values::new()
-    };
+    let saved_settings = settings::load(&data).unwrap_or_default();
     let xess_fg_mult = if saved_settings.get("frame_generator").map(String::as_str) == Some("xess")
     {
         match ctx

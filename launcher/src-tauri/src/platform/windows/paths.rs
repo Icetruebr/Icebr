@@ -28,7 +28,7 @@ pub fn initial(base: &Path) -> Config {
     let cwd = env::current_dir().ok();
     let launcher = env::current_exe().ok();
     let beside = launcher.as_deref().and_then(Path::parent);
-    let game_dir = from_env("LARP_GAME_DIR")
+    let game_dir = from_env("ICEBR_GAME_DIR")
         .or_else(|| {
             [cwd.as_deref(), beside, beside.and_then(Path::parent)]
                 .into_iter()
@@ -42,31 +42,17 @@ pub fn initial(base: &Path) -> Config {
         .flatten()
         .filter(|dir| !dir.as_os_str().is_empty())
         .flat_map(|dir| {
-            [
-                dir.join("vodka.exe"),
-                dir.join("bin").join("vodka.exe"),
-                dir.join("larp.exe"),
-                dir.join("bin").join("larp.exe"),
-            ]
+            [dir.join("icebr.exe"), dir.join("bin").join("icebr.exe")]
         })
         .find(|file| file.is_file())
         .unwrap_or_default();
-    let bindings = from_env("LARP_MNK_BINDINGS").unwrap_or_else(|| {
-        let file = game_dir.join("bindings.ini");
-        if file.is_absolute() && file.is_file() {
-            file
-        } else {
-            PathBuf::new()
-        }
-    });
-    let data_dir = from_env("LARP_DATA_DIR")
-        .or_else(|| existing_subdir(&game_dir, "data"))
-        .or_else(|| beside.and_then(|dir| existing_subdir(dir, "data")))
-        .unwrap_or_else(|| base.join("data"));
-    // A portable install keeps its cache beside the launcher (#709).
-    let cache_dir = from_env("LARP_CACHE_DIR")
-        .or_else(|| beside.and_then(|dir| existing_subdir(dir, "cache")))
-        .unwrap_or_else(|| base.join("cache"));
+    // Do not auto-adopt a bindings.ini from the game folder. ICEBR's
+    // default controls file is stored in its private data directory.
+    let bindings = from_env("ICEBR_MNK_BINDINGS").unwrap_or_default();
+    // ICEBR owns its writable state. Never auto-select VODKA's data/cache
+    // folders beside the game or runtime; save migration must be explicit.
+    let data_dir = from_env("ICEBR_DATA_DIR").unwrap_or_else(|| base.join("icebr-data"));
+    let cache_dir = from_env("ICEBR_CACHE_DIR").unwrap_or_else(|| base.join("icebr-cache"));
     Config {
         paths: Paths {
             game_dir,
@@ -74,19 +60,12 @@ pub fn initial(base: &Path) -> Config {
             data_dir,
             bindings,
             cache_dir,
-            shader_replace: from_env("LARP_SHADER_REPLACE").unwrap_or_default(),
+            shader_replace: from_env("ICEBR_SHADER_REPLACE").unwrap_or_default(),
             mods_dir: PathBuf::new(),
         },
         ..Config::default()
     }
 }
-/// `<dir>/<name>` when `dir` is absolute and already holds that folder:
-/// the `data` and `cache` folders of a packaged or portable install.
-pub(crate) fn existing_subdir(dir: &Path, name: &str) -> Option<PathBuf> {
-    let sub = dir.join(name);
-    (sub.is_absolute() && sub.is_dir()).then_some(sub)
-}
-
 pub(crate) fn save_candidates() -> Vec<(PathBuf, String)> {
     use std::fs;
     let mut candidates: Vec<(PathBuf, String)> = Vec::new();
@@ -118,14 +97,11 @@ pub(crate) fn base_dir(
     launcher: &Path,
     fallback: impl FnOnce() -> anyhow::Result<PathBuf>,
 ) -> anyhow::Result<PathBuf> {
-    use crate::{portable_directory, use_legacy_directory};
-    let legacy = Path::new("F:/UserData/larp-launcher");
+    use crate::portable_directory;
     let portable = launcher.parent().map(Path::to_owned)
         .filter(|dir| portable_directory(dir));
     let base = if let Some(dir) = portable {
         dir
-    } else if use_legacy_directory(legacy, cfg!(debug_assertions)) {
-        legacy.to_owned()
     } else {
         fallback()?
     };

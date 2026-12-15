@@ -1,0 +1,47 @@
+# ICEBR target profile — conservative baseline, not a performance guarantee.
+# Values are targets/preferences. Runtime settings must be verified against
+# the exact VODKA v0.7.3 code path before being applied.
+
+[profile]
+name = "ICEBR - RTX 5060 Ti 8GB"
+game_target = "GTA VI"
+baseline_release = "v0.7.3"
+baseline_commit = "8ae22b02f19c15bf0da60a8f0d4fb076004e88f7"
+
+[hardware]
+gpu_vendor = "NVIDIA"
+gpu_model = "GeForce RTX 5060 Ti"
+vram_mib = 8192
+cpu_model = "AMD Ryzen 7 5700G"
+cpu_cores = 8
+cpu_threads = 16
+system_ram_mib = 16384
+
+[display]
+preferred_width = 1920
+preferred_height = 1080
+preferred_refresh_hz = 0 # 0 = detect; do not assume monitor refresh rate.
+
+[rendering]
+upscaler_preference = "DLSS"
+upscaler_quality_preference = "Quality"
+ray_tracing_preference = "conservative"
+texture_budget_policy = "avoid_vram_pressure"
+
+[frame_generation]
+default_multiplier = 2
+optional_multiplier = 3
+allow_4x = false
+require_runtime_support = true
+require_latency_and_frame_pacing_measurement = true
+
+[diagnostics]
+record_native_fps = true
+record_displayed_fps = true
+record_frame_time_ms = true
+record_1_percent_low = true
+record_gpu_utilization = true
+record_gpu_memory_mib = true
+record_system_memory_mib = true
+record_cpu_utilization = true
+record_input_latency_when_available = true

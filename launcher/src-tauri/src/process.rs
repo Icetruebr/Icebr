@@ -27,7 +27,6 @@ mod environment;
 use crate::platform::LaunchContext;
 #[cfg(target_os = "linux")]
 pub(crate) use environment::dry_check;
-#[cfg(windows)]
 pub(crate) use environment::is_managed_larp_env;
 use environment::*;
 mod evidence;
@@ -95,9 +94,9 @@ pub struct Runner {
     pub(crate) history: Arc<Mutex<crate::diagnostics::History>>,
 }
 
-pub(crate) use crate::platform::{command, ensure_nvprofile, run_nvprofile_elevated};
+pub(crate) use crate::platform::{command, run_nvprofile_elevated};
 #[cfg(all(test, windows))]
-use crate::platform::{nvprofile_probe, ps_single_quote};
+use crate::platform::ps_single_quote;
 
 #[cfg(all(test, windows))]
 mod tests_contract;

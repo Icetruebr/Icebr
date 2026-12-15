@@ -31,9 +31,9 @@ use ::windows::{
 };
 use anyhow::{Context, Result, ensure};
 
-pub(crate) const NAME: &str = "VODKA.lnk";
-pub(crate) const ALTERNATE: Option<&str> = Some("VODKA (quick play).lnk");
-const PLAY: &str = "Play VODKA";
+pub(crate) const NAME: &str = "ICEBR.lnk";
+pub(crate) const ALTERNATE: Option<&str> = Some("ICEBR (quick play).lnk");
+const PLAY: &str = "Play ICEBR";
 
 fn with_link<T>(action: impl FnOnce(&IShellLinkW, &IPersistFile) -> Result<T>) -> Result<T> {
     struct Apartment;
@@ -54,6 +54,13 @@ fn with_link<T>(action: impl FnOnce(&IShellLinkW, &IPersistFile) -> Result<T>) -
 fn string(buf: &[u16]) -> OsString {
     let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
     OsString::from_wide(&buf[..len])
+}
+
+fn same_target(path: &Path, exe: &Path) -> bool {
+    match (path.canonicalize(), exe.canonicalize()) {
+        (Ok(path), Ok(exe)) => path == exe,
+        _ => path == exe,
+    }
 }
 
 pub(crate) fn inspect(path: &Path, exe: &Path) -> Result<Option<Entry>> {
@@ -83,7 +90,7 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetArguments(&mut args)?;
             link.GetDescription(&mut description)?;
         }
-        if Path::new(&string(&target)) != exe {
+        if !same_target(Path::new(&string(&target)), exe) {
             return Ok(None);
         }
         let args = string(&args);
@@ -102,7 +109,7 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetWorkingDirectory(&mut folder)?;
             link.GetIconLocation(&mut icon, &mut index)?;
             let flags = link.cast::<IShellLinkDataList>()?.GetFlags()?;
-            Ok((Path::new(&string(&icon)) == exe
+            Ok((same_target(Path::new(&string(&icon)), exe)
                 && index == 0
                 && Some(Path::new(&string(&folder))) == exe.parent()
                 && link.GetHotkey()? == 0
@@ -187,7 +194,7 @@ pub(crate) fn customize(path: &Path) -> Result<()> {
 #[test]
 fn shell_link_has_the_launcher_icon_and_working_directory() {
     let dir = tempfile::tempdir().unwrap();
-    let exe = dir.path().join("vodka-launcher.exe");
+    let exe = dir.path().join("icebr-launcher.exe");
     std::fs::write(&exe, b"fixture").unwrap();
     let path = dir.path().join(NAME);
     write(&path, &exe, Entry::QuickPlay).unwrap();

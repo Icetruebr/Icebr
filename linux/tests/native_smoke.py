@@ -40,38 +40,50 @@ def close_window(window):
 
 
 def run(binary, cwd, env, ready):
-    with subprocess.Popen([binary, *(["--play"] if ready else [])], env=env, cwd=cwd) as child:
-        try:
-            deadline = time.monotonic() + 45
-            while time.monotonic() < deadline:
-                if ready and ready.exists():
-                    ready.with_suffix(".ack").touch()
-                    break
-                if child.poll() is not None:
-                    raise RuntimeError(f"Launcher exited before readiness ({child.returncode})")
-                # Wait for the shared webview to request setup via IPC. A blank
-                # GTK window alone does not prove the frontend initialized.
-                if not ready and (Path(env["HOME"]) / "ui-check").exists():
-                    info = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
-                    found = re.findall(r'^\s*(0x[0-9a-f]+) "VODKA":', info, re.M)
-                    for window in found:
-                        prop = subprocess.check_output(["xprop", "-id", window, "_NET_WM_PID"], text=True)
-                        if prop.strip().endswith(f"= {child.pid}"):
-                            close_window(int(window, 16))
-                            break
-                    else:
-                        time.sleep(0.1)
-                        continue
-                    break
-                time.sleep(0.1)
-            else:
-                raise RuntimeError("Timed out waiting for launcher readiness")
-            if child.wait(timeout=20) != 0:
-                raise RuntimeError("Launcher failed to shut down cleanly")
-        finally:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
+    log = cwd / ("quick-play.log" if ready else "window.log")
+    with log.open("w") as output:
+        with subprocess.Popen([binary, *(["--play"] if ready else [])], env=env, cwd=cwd,
+                              stdout=output, stderr=subprocess.STDOUT) as child:
+            try:
+                deadline = time.monotonic() + 45
+                while time.monotonic() < deadline:
+                    if ready and ready.exists():
+                        ready.with_suffix(".ack").touch()
+                        break
+                    if child.poll() is not None:
+                        output.flush()
+                        raise RuntimeError(
+                            f"Launcher exited before readiness ({child.returncode}): {log.read_text(errors='replace')}"
+                        )
+                    # Wait for the shared webview to request setup via IPC. A blank
+                    # GTK window alone does not prove the frontend initialized.
+                    if not ready and (Path(env["HOME"]) / "ui-check").exists():
+                        info = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
+                        found = re.findall(r'^\s*(0x[0-9a-f]+) "ICEBR":', info, re.M)
+                        for window in found:
+                            prop = subprocess.check_output(["xprop", "-id", window, "_NET_WM_PID"], text=True)
+                            if prop.strip().endswith(f"= {child.pid}"):
+                                close_window(int(window, 16))
+                                break
+                        else:
+                            time.sleep(0.1)
+                            continue
+                        break
+                    time.sleep(0.1)
+                else:
+                    output.flush()
+                    args_log = Path(env["HOME"]) / "umu-args.log"
+                    details = args_log.read_text(errors="replace") if args_log.exists() else "fake umu-run was not reached"
+                    raise RuntimeError(
+                        f"Timed out waiting for launcher readiness; fake runner: {details}; launcher output: {log.read_text(errors='replace')}"
+                    )
+                if child.wait(timeout=20) != 0:
+                    output.flush()
+                    raise RuntimeError(f"Launcher failed to shut down cleanly: {log.read_text(errors='replace')}")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
 
 
 def smoke(args, base):
@@ -83,11 +95,13 @@ def smoke(args, base):
             shutil.copyfile(ROOT / name, path)
         else:
             path.write_bytes(b"fixture")
-    (stage / "vodka.exe").write_bytes(f"VODKA-BUILD-ID:{args.build_id};".encode())
+    version = json.loads((ROOT / "launcher/package.json").read_text())["version"]
+    (stage / "icebr.exe").write_bytes(
+        f"MZ\0ICEBR-RUNTIME-ID;{version};ICEBR-BUILD-ID:{args.build_id};".encode()
+    )
     (stage / "shader-replace").mkdir()
     (stage / "shader-replace/1234567890abcdef.pixel.dxil").write_bytes(b"fixture")
-    output = base / "vodka-linux-x86_64.tar.gz"
-    version = json.loads((ROOT / "launcher/package.json").read_text())["version"]
+    output = base / "icebr-linux-x86_64.tar.gz"
     package.package(stage, output, args.native, args.sha256, args.commit, version, args.build_id)
     with tarfile.open(output) as archive:
         # Only the allowlisted, freshly generated archive above is extracted.
@@ -97,8 +111,8 @@ def smoke(args, base):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(archive.extractfile(item).read())
                 dest.chmod(item.mode)
-    install = base / "vodka"
-    launcher = install / "vodka-launcher"
+    install = base / "icebr"
+    launcher = install / "icebr-launcher"
     if launcher.read_bytes() != args.native.read_bytes():
         raise RuntimeError("ELF changed during packaging")
     # Substitute a fixture compiler digest in this extracted test copy only.
@@ -110,14 +124,19 @@ def smoke(args, base):
     home = base / "isolated home"
     tools = home / "bin"
     tools.mkdir(parents=True)
-    game = home / "fixture.exe"
+    game_dir = base / "game install"
+    game_dir.mkdir()
+    game = game_dir / "fixture.exe"
     game.write_bytes(b"fixture")
     ready = home / "ready"
     (tools / "proton").write_text("#!/bin/sh\nexit 99\n")
     (tools / "umu-run").write_text("""#!/bin/bash
 set -eu
-[[ $1 == *'\\vodka.exe' && $2 == run && $3 == *'\\fixture.exe' && $4 == --execute ]]
-[[ $LARP_LOG_FILE == *'\\vodka\\last-run.log' ]]
+printf 'argv:' > "$HOME/umu-args.log"
+printf ' %q' "$@" >> "$HOME/umu-args.log"
+printf '\nLARP_LOG_FILE=%s\n' "$LARP_LOG_FILE" >> "$HOME/umu-args.log"
+[[ $1 == *'\\icebr.exe' && $2 == run && $3 == *'\\fixture.exe' && $4 == --execute ]]
+[[ $LARP_LOG_FILE == *'\\icebr\\last-run.log' ]]
 touch "$HOME/ready"
 for _ in {1..200}; do
     if [[ -f $HOME/ready.ack ]]; then exit 0; fi
@@ -133,7 +152,7 @@ exit 88
            if key in os.environ}
     env.update(HOME=str(home), PATH=f"{tools}:/usr/bin:/bin", XDG_CONFIG_HOME=str(home / "config"),
                XDG_RUNTIME_DIR=str(runtime), XDG_CACHE_HOME=str(home / "cache"),
-               XDG_DATA_HOME=str(home / "data"), VODKA_RUNNER="proton", PROTONPATH=str(tools),
+               XDG_DATA_HOME=str(home / "data"), ICEBR_RUNNER="proton", PROTONPATH=str(tools),
                LARP_GAME_EXE=str(game), GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1",
                WEBKIT_DISABLE_DMABUF_RENDERER="1", NO_AT_BRIDGE="1")
     if os.getuid() == 0:
@@ -157,5 +176,5 @@ if __name__ == "__main__":
     parser.add_argument("commit")
     parser.add_argument("build_id")
     parser.add_argument("sha256")
-    with tempfile.TemporaryDirectory(prefix="VODKA smoke ") as temporary:
+    with tempfile.TemporaryDirectory(prefix="ICEBR smoke ") as temporary:
         smoke(parser.parse_args(), Path(temporary))

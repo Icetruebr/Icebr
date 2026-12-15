@@ -87,8 +87,8 @@ fn unknown_or_satisfied_probes_do_not_offer_system_changes() {
 fn only_system_fix_ids_are_authorized_and_only_two_require_a_runner() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
-    let exe = root.join("custom.exe");
-    fs::write(&exe, "").unwrap();
+    let exe = root.join("icebr.exe");
+    fs::write(&exe, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
     assert!(matches!(setup_fix("gpupref", &exe), Ok(SetupFix::GpuPref(p)) if p == exe));
     assert!(matches!(setup_fix("nvprofile", &exe), Ok(SetupFix::NvProfile(p)) if p == exe));
     for id in [
@@ -109,6 +109,7 @@ fn only_system_fix_ids_are_authorized_and_only_two_require_a_runner() {
     }
     for name in [
         crate::config::GAME_EXE,
+        "icebr-launcher.exe",
         "vodka-launcher.exe",
         "larp-launcher.exe",
         "custom.dll",

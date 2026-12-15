@@ -1,5 +1,11 @@
 use super::*;
 
+fn runtime_fixture(path: &Path) -> PathBuf {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+    path.to_owned()
+}
+
 #[test]
 fn truekeys_requires_both_loaders_and_the_ini() {
     let temp = tempfile::tempdir().unwrap();
@@ -8,7 +14,7 @@ fn truekeys_requires_both_loaders_and_the_ini() {
     let original = game.join("amd_fidelityfx_loader_xbox_original.dll");
     let loader = game.join("amd_fidelityfx_loader_xbox.dll");
     let check = |dir: &Path, expected: bool| {
-        let mut child = command("vodka.exe");
+        let mut child = command("icebr.exe");
         assert_eq!(
             apply_truekeys_compat(&mut child, Kind::Play, dir, None),
             expected
@@ -59,7 +65,7 @@ fn truekeys_preserves_user_overrides_and_skips_non_play_commands() {
         (Kind::Profile, None),
         (Kind::Shaders, None),
     ] {
-        let mut child = command("vodka.exe");
+        let mut child = command("icebr.exe");
         assert!(!apply_truekeys_compat(
             &mut child,
             kind,
@@ -76,10 +82,13 @@ fn title_executable_is_never_the_runner_for_play_or_preparation() {
     let root = temp.path();
     let mut cfg = shader_config(root);
     let folder = cfg.paths.game_dir.clone();
-    for name in ["vodka.exe", "larp.exe", "my-runtime.exe"] {
-        let runner = folder.join(name);
-        fs::write(&runner, b"runner").unwrap();
-        assert_eq!(runtime_dir(&runner).unwrap(), folder);
+    let runner = folder.join("icebr.exe");
+    fs::write(&runner, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+    assert_eq!(runtime_dir(&runner).unwrap(), folder);
+    for name in ["larp.exe", "my-runtime.exe"] {
+        let renamed = folder.join(name);
+        fs::write(&renamed, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+        assert!(runtime_dir(&renamed).is_err());
     }
 
     let title = folder.join(GAME_EXE.to_ascii_uppercase());
@@ -87,7 +96,7 @@ fn title_executable_is_never_the_runner_for_play_or_preparation() {
     cfg.paths.larp_exe = title.clone();
     assert!(!config::migrate_core_exe(&mut cfg.paths, Some(&folder)));
     assert_eq!(cfg.paths.larp_exe, title);
-    let message = "Check the VODKA core in Settings → Folders.";
+    let message = "Select the ICEBR runtime in Settings → Folders.";
     assert_eq!(runtime_dir(&title).unwrap_err().to_string(), message);
     for kind in [Kind::Play, Kind::Shaders, Kind::Profile] {
         let err = prepare_command(&cfg, root, kind).unwrap_err();
@@ -108,7 +117,7 @@ fn play_and_prepare_check_the_same_shader_subdirectory_before_launch() {
     let cfg = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: cache.clone(),
             ..Default::default()
@@ -143,7 +152,7 @@ fn shader_config(root: &Path) -> Config {
     Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("custom profile"),
             cache_dir: root.join("cache"),
             ..Default::default()
@@ -192,6 +201,7 @@ fn balanced_matches_play_manifest_inputs_without_play_side_effects() {
     let root = temp.path();
     let mut cfg = shader_config(root);
     cfg.launch.prepare_mode = "balanced".into();
+    cfg.launch.use_mfg_unlocker = true;
     let check = |cfg: &Config, keys: &[&str]| {
         let prep = prepare_command_for_adapter(cfg, root, Kind::Shaders, None).unwrap();
         assert!(prep.get_args().next().is_none());
@@ -258,6 +268,7 @@ fn balanced_respects_xess_and_tolerates_missing_play_only_files() {
     let mut cfg = shader_config(root);
     cfg.launch.prepare_mode = "balanced".into();
     cfg.launch.disable_native_mods = true;
+    cfg.launch.use_mfg_unlocker = true;
     cfg.launch.mfg_unlocker = root.join("missing.dll");
     fs::create_dir(root.join("streamline")).unwrap();
     fs::write(root.join("streamline/sl.interposer.dll"), b"marker").unwrap();
@@ -293,7 +304,7 @@ fn play_falls_back_only_for_missing_saved_bindings() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game.clone(),
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: root.join("cache"),
             bindings: root.join("moved").join("bindings.ini"),
@@ -309,7 +320,7 @@ fn play_falls_back_only_for_missing_saved_bindings() {
             .and_then(|(_, v)| v.map(PathBuf::from))
             .unwrap()
     };
-    let default = game.join("bindings.ini");
+    let default = config.paths.data_dir.join("bindings.ini");
     assert_eq!(selected(&config), default);
     assert!(default.is_file() && !config.paths.bindings.exists());
     fs::write(&default, b"existing custom bindings").unwrap();
@@ -319,8 +330,7 @@ fn play_falls_back_only_for_missing_saved_bindings() {
     fs::write(&config.paths.bindings, b"custom").unwrap();
     assert_eq!(selected(&config), config.paths.bindings);
     config.paths.bindings = game.join(GAME_EXE);
-    let err = prepare_command(&config, root, Kind::Play).unwrap_err();
-    assert!(format!("{err:#}").contains("Key bindings file"));
+    assert!(prepare_command(&config, root, Kind::Play).is_err());
 }
 
 #[test]
@@ -334,7 +344,7 @@ fn play_and_the_keybinds_tab_use_the_same_default_bindings_file() {
     let config = Config {
         paths: config::Paths {
             game_dir: game.clone(),
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: root.join("cache"),
             ..Default::default()
@@ -356,25 +366,19 @@ fn play_and_the_keybinds_tab_use_the_same_default_bindings_file() {
     let in_game = game.join("bindings.ini");
     let in_data = config.paths.data_dir.join("bindings.ini");
 
-    // A game folder that takes no bindings.ini (a folder of that name stands in
-    // for a read-only one): Play makes the defaults in the data folder, and the
-    // Keybinds tab edits them there.
+    // Default bindings always stay in ICEBR's private data directory.
     fs::create_dir(&in_game).unwrap();
     assert_eq!(play(), in_data);
     assert_eq!(tab(), in_data);
 
-    // The file in use stays in use once the game folder can be written again.
+    // A game-side file is not adopted or modified by ICEBR.
     fs::remove_dir(&in_game).unwrap();
     fs::write(&in_data, b"edited bindings").unwrap();
+    fs::write(&in_game, b"game-owned bindings").unwrap();
     assert_eq!(play(), in_data);
     assert_eq!(tab(), in_data);
-    assert!(!in_game.exists());
     assert_eq!(fs::read(&in_data).unwrap(), b"edited bindings");
-
-    // A file in the game folder comes first for both.
-    fs::write(&in_game, b"custom bindings").unwrap();
-    assert_eq!(play(), in_game);
-    assert_eq!(tab(), in_game);
+    assert_eq!(fs::read(&in_game).unwrap(), b"game-owned bindings");
 }
 
 #[test]
@@ -389,7 +393,7 @@ fn play_sets_dlss_int8_environment_only_when_enabled() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -449,11 +453,12 @@ fn mfg_unlocker_auto_resolves_and_requires_streamline() {
     fs::write(&mfg, b"dll").unwrap();
 
     let mut launch = config::LaunchOptions::default();
-    assert!(launch.use_mfg_unlocker);
+    assert!(!launch.use_mfg_unlocker);
     assert_eq!(
         resolve_mfg_unlocker(&root, &game, &launch, false).unwrap(),
         None
     );
+    launch.use_mfg_unlocker = true;
     assert_eq!(
         resolve_mfg_unlocker(&root, &game, &launch, true).unwrap(),
         Some(mfg.clone())
@@ -546,7 +551,7 @@ fn every_key_prepare_command_sets_is_managed() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -611,7 +616,7 @@ fn optional_overrides_preserve_auto_and_route_playstation_independently_of_effec
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -701,9 +706,13 @@ fn unreadable_mfg_settings_are_left_alone() {
     let config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("vodka.exe"),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
+            ..Default::default()
+        },
+        launch: config::LaunchOptions {
+            use_mfg_unlocker: true,
             ..Default::default()
         },
         ..Default::default()
@@ -736,7 +745,7 @@ fn unreadable_mfg_settings_are_left_alone() {
 
 #[test]
 fn powershell_quoting_doubles_every_quote_powershell_reads_as_one() {
-    assert_eq!(ps_single_quote(r"C:\Games\VODKA 1"), r"'C:\Games\VODKA 1'");
+    assert_eq!(ps_single_quote(r"C:\Games\ICEBR 1"), r"'C:\Games\ICEBR 1'");
     assert_eq!(ps_single_quote(r"C:\It's"), r"'C:\It''s'");
     // PowerShell also ends a single-quoted string at U+2018, U+2019,
     // U+201A and U+201B, and reads a doubled one as that character.
