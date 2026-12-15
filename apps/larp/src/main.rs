@@ -77,6 +77,15 @@ fn tune_allocator() {
 fn icebr_environment_aliases(
     vars: impl IntoIterator<Item = (OsString, OsString)>,
 ) -> Vec<(OsString, OsString)> {
+    let mut vars: Vec<_> = vars.into_iter().collect();
+    vars.sort_by(|(left_key, left_value), (right_key, right_value)| {
+        left_key
+            .to_string_lossy()
+            .to_ascii_uppercase()
+            .cmp(&right_key.to_string_lossy().to_ascii_uppercase())
+            .then_with(|| left_value.cmp(right_value))
+            .then_with(|| left_key.cmp(right_key))
+    });
     let mut mapped = Vec::new();
     for (key, value) in vars {
         let Some(name) = key.to_str() else { continue };
@@ -421,6 +430,20 @@ pub(crate) fn default_paths(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn alias_deduplication_is_deterministic_for_case_collisions() {
+        let first = icebr_environment_aliases([
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("legacy")),
+            (OsString::from("icebr_data_dir"), OsString::from("C:/ICEBR/data")),
+        ]);
+        let second = icebr_environment_aliases([
+            (OsString::from("icebr_data_dir"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("legacy")),
+        ]);
+        assert_eq!(first, second);
+        assert_eq!(first[0].1, OsString::from("C:/ICEBR/data"));
+    }
 
     #[test]
     fn public_icebr_environment_variables_map_to_internal_runtime_keys() {
