@@ -118,3 +118,19 @@ No ICEBR binary has been built or tested. Do not describe ICEBR as functional or
 - Reviewers must distinguish verified facts, hypotheses, and unknowns, and cite exact file paths/functions.
 - Every material change should update this status and the relevant decision/test document.
 - Never claim a build, test, benchmark, or in-game validation passed unless the corresponding evidence exists in the repository or CI output.
+
+
+## Latest implementation update — runtime state isolation
+
+- The standalone `larp-core` fallback no longer writes to or reads from the legacy `%LOCALAPPDATA%\\larp` tree. Per-user fallback is now `%LOCALAPPDATA%\\icebr\\data` and `%LOCALAPPDATA%\\icebr\\cache`.
+- Portable fallback uses dedicated `icebr-data` and `icebr-cache` folders beside the runtime, not generic `data` / `cache` folders that may belong to VODKA.
+- Keyboard/mouse bindings fallback now resolves to the configured `LARP_DATA_DIR\\bindings.ini` or `%LOCALAPPDATA%\\icebr\\bindings.ini`; the legacy `larp\\bindings.ini` fallback was removed. An explicit `LARP_MNK_BINDINGS` override remains supported.
+- Launcher process setup already supplies ICEBR's private data/cache paths for Play and shader preparation; Profile intentionally returns before game-state environment setup because it runs the separate NVIDIA profile command.
+- Save backup implementation currently documents and tests that older backups remain present; automatic pruning is disabled.
+
+Commits in this update:
+- `bc706189812e223e7a2a549808f62abf1340c928` — isolate standalone runtime data/cache fallback.
+- `77264a57322e4abce4e736f4bf231215c13a7e1c` and `2269d07a3eaa1007b232712c25e8625e88d53696` — align portable-path regression fixtures.
+- `09d0187b6f1b73bcff7125ee8b2b4942a2a75971`, `68bb37cfd2b6601ef2d92a4361e5797dec1d6459`, `28e68acb9ed62734c321501268141fff5742062f` — isolate keyboard/mouse bindings fallback and update comments.
+
+These are source-level reviews and edits only. No Rust tests, Windows build, launcher execution, or game benchmark has been run. Remaining path audit still needs to cover settings, logs, temporary files, all mod paths, and every runtime write path.
