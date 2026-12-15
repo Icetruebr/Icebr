@@ -1294,7 +1294,7 @@ mod tests {
         let tried = std::cell::RefCell::new(Vec::new());
         let refuse = |path: &Path| -> Result<BindingsPayload> {
             tried.borrow_mut().push(path.to_owned());
-            Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied).into())
+            Err::<BindingsPayload, anyhow::Error>(std::io::Error::from(std::io::ErrorKind::PermissionDenied).into())
                 .with_context(|| format!("refused {}", path.display()))
         };
         let error = write_resolved(none, &game, &data, &base, None, refuse).unwrap_err();

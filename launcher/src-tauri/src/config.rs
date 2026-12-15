@@ -805,14 +805,14 @@ mod tests {
     }
 
     #[test]
-    fn legacy_runner_is_never_auto_migrated_to_vodka() {
+    fn legacy_runner_is_never_auto_migrated_to_icebr() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
-        let vodka = dir.path().join("vodka.exe");
+        let icebr = dir.path().join("icebr.exe");
         fs::write(&legacy, b"old").unwrap();
-        fs::write(&vodka, b"new").unwrap();
+        fs::write(&icebr, b"new").unwrap();
         let mut paths = Paths {
-            larp_exe: legacy,
+            larp_exe: legacy.clone(),
             ..Paths::default()
         };
         assert!(!migrate_core_exe(&mut paths, None));
