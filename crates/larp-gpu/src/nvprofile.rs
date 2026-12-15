@@ -368,42 +368,6 @@ fn gpu_tests_leave_the_driver_profile_alone() {
     assert!(matches!(ensure(), Outcome::NotHere(why) if why == "driver profile changes disabled in GPU tests"));
 }
 
-/// Before the host device is made: the setting is in this program's driver
-/// profile from here on (the module's comment). What was found or done is
-/// said in one line; a failure leaves the steps to the user.
-pub(crate) fn apply() {
-    let setting = format_args!("{SETTING:#010x}");
-    match ensure() {
-        Outcome::NotHere(why) => tracing::debug!(why, "NVIDIA driver profile: nothing set, no NVAPI driver settings here"),
-        Outcome::Set(now) => {
-            tracing::info!(%setting, value = format_args!("{now:#010x}"), "NVIDIA driver profile: the shader heap setting is set");
-        }
-        Outcome::Written(Done { added, before, now }) => tracing::info!(
-            %setting,
-            before = format_args!("{before:#010x}"),
-            now = format_args!("{now:#010x}"),
-            program_added_to_profile = added.then_some(PROFILE),
-            "NVIDIA driver profile: the shader heap setting was written for this program; the driver may have read \
-             the profile before this, the next start has it for certain"
-        ),
-        Outcome::Refused { why, needs_administrator: true } => tracing::warn!(
-            %setting,
-            bit = format_args!("{BIT:#010x}"),
-            why,
-            "NVIDIA driver profile: the shader heap setting is not set, and writing it needs administrator rights: \
-             run `larp nvprofile` as administrator once (the package's configure.cmd does, with one prompt), or set \
-             it by hand in this program's profile (NVIDIA Profile Inspector)"
-        ),
-        Outcome::Refused { why, needs_administrator: false } => tracing::warn!(
-            %setting,
-            bit = format_args!("{BIT:#010x}"),
-            why,
-            "NVIDIA driver profile: the shader heap setting could not be written; set it by hand in this program's \
-             profile (NVIDIA Profile Inspector)"
-        ),
-    }
-}
-
 /// `larp nvprofile`: [`ensure`], said in one line on standard output. The
 /// exit code: 0 the setting is set (now or before), 1 a step failed, 2 the
 /// write needs administrator rights, 3 nothing to do here (no NVIDIA
