@@ -152,7 +152,7 @@ mod tests {
 
         assert_eq!(
             portable_dir(&install.0, "icebr-data"),
-            Some(install.0.join("data"))
+            Some(install.0.join("icebr-data"))
         );
         assert_eq!(
             portable_dir(&install.0, "icebr-cache"),
@@ -164,9 +164,9 @@ mod tests {
     #[test]
     fn portable_dir_ignores_a_file_with_the_folder_name() {
         let install = Scratch::new("file");
-        std::fs::write(install.0.join("cache"), b"").unwrap();
+        std::fs::write(install.0.join("icebr-cache"), b"").unwrap();
 
-        assert_eq!(portable_dir(&install.0, "cache"), None);
+        assert_eq!(portable_dir(&install.0, "icebr-cache"), None);
     }
 
     #[test]
