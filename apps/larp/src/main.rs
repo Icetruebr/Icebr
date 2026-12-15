@@ -77,7 +77,7 @@ static ICEBR_RUNTIME_IDENTITY: &str = concat!("ICEBR-RUNTIME-ID;", env!("CARGO_P
 
 /// Build provenance marker retained for release packaging and diagnostics.
 #[used]
-static BUILD_ID: &str = concat!("VODKA-BUILD-ID:", env!("VODKA_BUILD_ID"), ";");
+static BUILD_ID: &str = concat!("ICEBR-BUILD-ID:", env!("ICEBR_BUILD_ID"), ";");
 
 #[derive(Parser)]
 #[command(
