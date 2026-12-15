@@ -64,3 +64,11 @@ This file records durable decisions. Revisit a decision only with evidence and d
 **Decision:** Do not label ICEBR faster or more optimized until repeatable target-machine A/B testing passes the stability gates.  
 **Reason:** No ICEBR build or gameplay benchmark has yet been validated.  
 **Consequence:** Report observations, hypotheses and measured results separately.
+
+
+## D-010 — Persistent Windows/driver changes require explicit user action
+
+**Status:** Accepted  
+**Decision:** Automatic PC checks must not write to the NVIDIA driver profile database, Windows pagefile configuration, GPU preference registry, or other persistent system-wide settings.  
+**Reason:** These changes outlive ICEBR and may require administrator privileges or a restart; silently applying them during startup is not acceptable.  
+**Consequence:** Checks may read and report status. Applying a change must be a separate, clearly labeled user action with the required UAC/restart disclosure. The NVIDIA shader-heap profile remains available only through its explicit action.
