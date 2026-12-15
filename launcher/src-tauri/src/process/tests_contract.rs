@@ -518,6 +518,7 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                     ("ICEBR_SHADER_REPLACE".to_owned(), None),
                     ("ICEBR_MODS_DIR".to_owned(), None),
                     ("ICEBR_MNK_BINDINGS".to_owned(), None),
+                    ("ICEBR_LAUNCHER_CONTRACT_FIXTURE".to_owned(), None),
                 ]);
                 expected.extend(
                     set.into_iter()
