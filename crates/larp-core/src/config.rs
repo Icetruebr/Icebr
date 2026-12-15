@@ -48,21 +48,25 @@ fn subdir(root: &Path, sub: &str) -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// `<name>` beside the running executable when that folder already exists
-/// (a portable install keeps `data` and `cache` there), else
-/// `%LOCALAPPDATA%/larp/<name>` (elsewhere the XDG or home cache).
+/// ICEBR's standalone fallback is isolated from legacy VODKA/LARP state.
+/// Portable installs use dedicated ICEBR folder names beside the executable;
+/// per-user installs use %LOCALAPPDATA%/icebr/<name>.
 fn default_dir(name: &str) -> Result<PathBuf> {
+    let portable_name = match name {
+        "data" => "icebr-data",
+        "cache" => "icebr-cache",
+        _ => anyhow::bail!("unknown ICEBR state directory: {name}"),
+    };
     let exe = std::env::current_exe().ok();
     if let Some(dir) = exe
         .as_deref()
         .and_then(Path::parent)
-        .and_then(|dir| portable_dir(dir, name))
+        .and_then(|dir| portable_dir(dir, portable_name))
     {
         return Ok(dir);
     }
     default_dir_from(name, |key| std::env::var_os(key))
 }
-
 fn default_dir_from(name: &str, var: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf> {
     // An empty base would put user data in the current working directory.
     let var = |key| var(key).filter(|value| !value.is_empty());
@@ -71,7 +75,7 @@ fn default_dir_from(name: &str, var: impl Fn(&str) -> Option<OsString>) -> Resul
         .map(PathBuf::from)
         .or_else(|| var("HOME").map(|home| PathBuf::from(home).join(".cache")))
         .context("cannot determine a user directory; set LARP_CACHE_DIR and LARP_DATA_DIR")?;
-    Ok(base.join("larp").join(name))
+    Ok(base.join("icebr").join(name))
 }
 
 /// `<dir>/<name>` when it is an existing folder outside the source tree.
@@ -105,17 +109,17 @@ mod tests {
         ];
         assert_eq!(
             dir(&all).unwrap(),
-            Path::new("/local").join("larp").join("cache")
+            Path::new("/local").join("icebr").join("cache")
         );
         assert_eq!(
             dir(&all[..2]).unwrap(),
-            Path::new("/xdg").join("larp").join("cache")
+            Path::new("/xdg").join("icebr").join("cache")
         );
         assert_eq!(
             dir(&all[..1]).unwrap(),
             Path::new("/home/u")
                 .join(".cache")
-                .join("larp")
+                .join("icebr")
                 .join("cache")
         );
         assert_eq!(dir(&[]), None);
@@ -134,7 +138,7 @@ mod tests {
             .unwrap(),
             Path::new("/home/u")
                 .join(".cache")
-                .join("larp")
+                .join("icebr")
                 .join("cache")
         );
         assert_eq!(dir(&[("XDG_CACHE_HOME", "")]), None);
@@ -144,14 +148,14 @@ mod tests {
     #[test]
     fn portable_dir_uses_an_existing_folder_beside_the_executable() {
         let install = Scratch::new("existing");
-        std::fs::create_dir(install.0.join("data")).unwrap();
+        std::fs::create_dir(install.0.join("icebr-data")).unwrap();
 
         assert_eq!(
-            portable_dir(&install.0, "data"),
+            portable_dir(&install.0, "icebr-data"),
             Some(install.0.join("data"))
         );
         assert_eq!(
-            portable_dir(&install.0, "cache"),
+            portable_dir(&install.0, "icebr-cache"),
             None,
             "a missing folder falls back to the default"
         );
