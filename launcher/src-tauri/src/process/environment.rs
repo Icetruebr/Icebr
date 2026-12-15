@@ -236,7 +236,7 @@ pub(super) fn build(
                 root,
             ))
         } else {
-            // A stale saved path falls back just like an unset one (#311).
+            // A stale saved path uses ICEBR's private default location (#311).
             Some(crate::bindings::write_resolved(
                 Path::new(""),
                 &paths.game_dir,

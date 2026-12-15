@@ -52,7 +52,7 @@ export const pathFields: PathFieldMeta[] = [
     shortLabel: 'Bindings',
     optional: true,
     ext: 'ini',
-    help: 'Optional custom bindings.ini file',
+    help: 'Optional custom bindings.ini file. A file inside the game folder requires confirmation.',
   },
   {
     key: 'shaderReplace',

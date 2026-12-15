@@ -803,7 +803,7 @@ pub fn load(path: &Path) -> Result<BindingsPayload> {
 }
 
 /// Only accept the exact bytes loaded in the editor. A missing source can
-/// still be created in the fallback folder, but never over an existing file.
+/// be created at its resolved path, but never over an existing file.
 pub fn edit(path: &Path, expected: &Source, bindings: Option<Bindings>) -> Result<BindingsPayload> {
     let original = read(path)?;
     ensure!(original.as_deref().map(digest) == expected.digest, CHANGED);

@@ -12,7 +12,14 @@ import { state, type CacheEdit } from './state'
 import { type Paths } from './types'
 import { views } from './views'
 import { invoke } from '@tauri-apps/api/core'
-import { open } from '@tauri-apps/plugin-dialog'
+import { confirm, open } from '@tauri-apps/plugin-dialog'
+
+function isInsideDirectory(path: string, directory: string): boolean {
+  const normalize = (value: string) => value.replace(/\\\\/g, '/').replace(/\\/+$/, '').toLowerCase()
+  const target = normalize(path)
+  const root = normalize(directory)
+  return !!root && (target === root || target.startsWith(root + '/'))
+}
 
 async function refreshReady(): Promise<void> {
   const allKeys: (keyof Paths)[] = ['gameDir', 'larpExe', 'dataDir', 'cacheDir', 'bindings', 'shaderReplace']
@@ -125,6 +132,16 @@ async function savePath(key: keyof Paths | 'mfgUnlocker', value: string, edit?: 
       value = resolved[0]
       gameFile = resolved[1]
     } else await invoke<void>('check_path', { key, path: value })
+    if (key === 'bindings' && value && isInsideDirectory(value, state.config.paths.gameDir)) {
+      const approved = await confirm(
+        t('This bindings.ini file is inside the game folder. ICEBR will modify this file when you save or reset controls. This can affect the game installation. Continue?'),
+        { title: t('Confirm game-folder bindings'), kind: 'warning' },
+      )
+      if (!approved) {
+        syncInput(previous)
+        return false
+      }
+    }
     if (revision === state.updateRevision && (key === 'dataDir' || key === 'bindings' || key === 'gameDir')) {
       await flushPendingWrites()
     }
