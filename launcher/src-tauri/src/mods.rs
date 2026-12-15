@@ -299,7 +299,11 @@ fn resolve_extra(config: &Config, inherited: Option<PathBuf>) -> Result<Option<P
 }
 
 pub fn extra_dir(config: &Config) -> Result<Option<PathBuf>> {
-    resolve_extra(config, env::var_os("LARP_MODS_DIR").map(PathBuf::from))
+    let inherited = env::var_os("ICEBR_MODS_DIR")
+        .filter(|value| !value.is_empty())
+        .or_else(|| env::var_os("LARP_MODS_DIR").filter(|value| !value.is_empty()))
+        .map(PathBuf::from);
+    resolve_extra(config, inherited)
 }
 
 fn loaded_name(name: &str) -> (&str, bool) {
