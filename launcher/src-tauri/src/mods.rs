@@ -298,12 +298,18 @@ fn resolve_extra(config: &Config, inherited: Option<PathBuf>) -> Result<Option<P
     dir.map(|dir| validate_extra_dir(config, &dir)).transpose()
 }
 
-pub fn extra_dir(config: &Config) -> Result<Option<PathBuf>> {
-    let inherited = env::var_os("ICEBR_MODS_DIR")
+fn inherited_mods_dir(icebr: Option<std::ffi::OsString>, larp: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    icebr
         .filter(|value| !value.is_empty())
-        .or_else(|| env::var_os("LARP_MODS_DIR").filter(|value| !value.is_empty()))
-        .map(PathBuf::from);
-    resolve_extra(config, inherited)
+        .or_else(|| larp.filter(|value| !value.is_empty()))
+        .map(PathBuf::from)
+}
+
+pub fn extra_dir(config: &Config) -> Result<Option<PathBuf>> {
+    resolve_extra(
+        config,
+        inherited_mods_dir(env::var_os("ICEBR_MODS_DIR"), env::var_os("LARP_MODS_DIR")),
+    )
 }
 
 fn loaded_name(name: &str) -> (&str, bool) {
@@ -982,6 +988,19 @@ mod tests {
         assert_eq!(dirs.len(), 1);
         assert!(dirs[0].from_env && dirs[0].default);
         Ok(())
+    }
+
+    #[test]
+    fn public_icebr_mods_override_precedes_legacy_larp_alias() {
+        assert_eq!(
+            inherited_mods_dir(Some("ICEBR".into()), Some("LARP".into())),
+            Some(PathBuf::from("ICEBR"))
+        );
+        assert_eq!(
+            inherited_mods_dir(None, Some("LARP".into())),
+            Some(PathBuf::from("LARP"))
+        );
+        assert_eq!(inherited_mods_dir(Some("".into()), None), None);
     }
 
     #[test]
