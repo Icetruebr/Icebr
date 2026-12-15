@@ -197,19 +197,24 @@ pub(crate) fn check_driver(facts: &Facts) -> Option<Check> {
     })
 }
 
-pub(crate) fn check_nvprofile(facts: &Facts, exe: &Path, root: &Path) -> Option<Check> {
+pub(crate) fn check_nvprofile(facts: &Facts, _exe: &Path, _root: &Path) -> Option<Check> {
     if facts.vendor != 0x10de {
         return None;
     }
-    crate::instance::probe(exe.parent()?, || {
-        let code = command(exe)
-            .current_dir(root)
-            .arg("nvprofile")
-            .status()
-            .ok()?
-            .code();
-        Some(nvprofile_check(code))
-    })
+
+    // The runtime's nvprofile command writes to the global NVIDIA driver
+    // profile database and the change persists after ICEBR is closed. Never
+    // execute it as part of automatic PC checks; the user can still invoke
+    // the explicit "Apply NVIDIA profile" action, which requests UAC.
+    Some(
+        Check::new(
+            "nvprofile",
+            "NVIDIA shader cache profile",
+            Status::Info,
+            "ICEBR will not change NVIDIA driver profiles automatically. You can choose to apply the shader heap profile; Windows may request administrator approval.",
+        )
+        .fix("Apply NVIDIA profile", true, false),
+    )
 }
 
 pub(crate) fn nvprofile_check(code: Option<i32>) -> Check {
