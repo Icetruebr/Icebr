@@ -237,6 +237,11 @@ pub fn validate_extra_dir(config: &Config, path: &Path) -> Result<PathBuf> {
             );
         }
     }
+    let in_foreign_install = resolved.ancestors().any(|dir| {
+        ["vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
+            .iter()
+            .any(|name| dir.join(name).is_file())
+    });
     let reserved = resolved
         .ancestors()
         .filter_map(Path::file_name)
@@ -249,12 +254,13 @@ pub fn validate_extra_dir(config: &Config, path: &Path) -> Result<PathBuf> {
                 )
         });
     ensure!(
-        !reserved
+        !in_foreign_install
+            && !reserved
             && ![&paths.data_dir, &paths.cache_dir, &paths.shader_replace]
                 .iter()
                 .any(|p| inside(p))
             && !config.launch.mfg_unlocker.parent().is_some_and(inside),
-        "Choose a dedicated mods folder outside runtime, data and system folders"
+        "Choose a dedicated mods folder outside VODKA/LARP installations, runtime, data and system folders"
     );
     ensure!(
         (is_default || (!inside(&paths.game_dir) && !runner_dir.is_some_and(inside)))
@@ -867,13 +873,13 @@ mod tests {
             let temp = tempfile::tempdir().unwrap();
             let root = temp.path().join("runner");
             let mut config = Config::default();
-            config.paths.larp_exe = root.join("vodka.exe");
+            config.paths.larp_exe = root.join("icebr.exe");
             config.paths.mods_dir = temp.path().join("user mods");
             config.paths.game_dir = temp.path().join("game");
             for dir in [&root, &config.paths.mods_dir, &config.paths.game_dir] {
                 fs::create_dir(dir).unwrap();
             }
-            fs::write(&config.paths.larp_exe, []).unwrap();
+            fs::write(&config.paths.larp_exe, b"MZ\\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
             Self {
                 _temp: temp,
                 root,
@@ -961,6 +967,17 @@ mod tests {
         let dirs = native_folders(c, resolve_extra(c, Some(default)), &mut Vec::new());
         assert_eq!(dirs.len(), 1);
         assert!(dirs[0].from_env && dirs[0].default);
+        Ok(())
+    }
+
+    #[test]
+    fn custom_mods_folder_inside_vodka_install_is_rejected() -> Result<()> {
+        let f = Fixture::new();
+        let foreign = f._temp.path().join("VODKA");
+        let mods = foreign.join("mods");
+        fs::create_dir_all(&mods)?;
+        fs::write(foreign.join("vodka.exe"), b"foreign runtime")?;
+        assert!(validate_extra_dir(&f.config, &mods).is_err());
         Ok(())
     }
 
