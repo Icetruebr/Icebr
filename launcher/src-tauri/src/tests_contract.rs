@@ -163,7 +163,7 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
         |root| {
             let base = root.join("install");
             fs::create_dir_all(root.join("game/bin")).unwrap();
-            fs::write(root.join("game/bin/larp.exe"), "").unwrap();
+            fs::write(root.join("game/bin/larp.exe"), b"not an ICEBR runtime").unwrap();
             fs::write(root.join("work").join(GAME_EXE), "").unwrap();
             fs::create_dir(base.join("cache")).unwrap();
             fs::create_dir(root.join("game/data")).unwrap();
@@ -172,7 +172,7 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
                 config.paths,
                 Paths {
                     game_dir: root.join("game"),
-                    larp_exe: root.join("game/bin/larp.exe"),
+                    larp_exe: PathBuf::new(),
                     data_dir: root.join("profile"),
                     cache_dir: root.join("warm cache"),
                     bindings: root.join("keys.ini"),
@@ -191,49 +191,17 @@ fn initial_environment_beats_discovery_but_saved_paths_win_on_reload() {
 
 #[test]
 #[cfg(windows)]
-fn migration_prefers_legacy_sibling_and_persists_repairs() {
+fn legacy_runtime_paths_are_never_migrated_automatically() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
-    let file = root.join("launcher-config.json");
     let old = root.join("old");
     fs::create_dir(&old).unwrap();
-    fs::write(old.join("icebr.exe"), "").unwrap();
-    fs::write(root.join("icebr.exe"), "").unwrap();
-    let mut paths = Paths {
-        larp_exe: old.join("LARP.EXE"),
-        ..Paths::default()
-    };
-    assert!(config::migrate_core_exe(&mut paths, Some(root)));
-    assert_eq!(paths.larp_exe, old.join("icebr.exe"));
+    fs::write(old.join("icebr.exe"), b"legacy runtime").unwrap();
+    fs::write(root.join("icebr.exe"), b"unverified runtime").unwrap();
+    let mut paths = Paths { larp_exe: old.join("LARP.EXE"), ..Paths::default() };
     assert!(!config::migrate_core_exe(&mut paths, Some(root)));
-    paths.larp_exe = old.join("missing.exe");
-    assert!(config::migrate_core_exe(&mut paths, Some(root)));
-    assert_eq!(paths.larp_exe, root.join("icebr.exe"));
-
-    for (workers, clamped) in [(1, 5), (99, 8)] {
-        fs::write(
-            &file,
-            json!({
-                "language": "unsupported", "paths": {"larpExe": old.join("larp.exe")},
-                "launch": {"subrenderWorkers": workers, "rt": "off", "gameLanguage": "unknown",
-                           "dsPreferNative": true, "console": "series-x"}
-            })
-            .to_string(),
-        )
-        .unwrap();
-        let loaded = Config::load(root).unwrap();
-        assert_eq!(loaded.paths.larp_exe, old.join("icebr.exe"));
-        assert_eq!(loaded.language, "auto");
-        assert_eq!(loaded.launch.game_language, "auto");
-        assert_eq!(loaded.launch.rt, "hardware");
-        assert_eq!(loaded.launch.console, "series-x");
-        assert_eq!(loaded.launch.ds_input, config::PlayStationInput::Native);
-        assert_eq!(loaded.launch.subrender_workers, clamped);
-        let saved: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
-        assert_eq!(saved, to_value(loaded).unwrap());
-    }
+    assert_eq!(paths.larp_exe, old.join("LARP.EXE"));
 }
-
 #[test]
 fn unknown_json_survives_a_clean_read_but_is_dropped_on_rewrite() {
     let temp = tempfile::tempdir().unwrap();
@@ -279,19 +247,23 @@ fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
     let root = temp.path();
     for name in [
         GAME_EXE,
-        "custom.EXE",
+        "icebr.exe",
         "file.INI",
         "file.DLL",
     ] {
         if name.ends_with("launcher.exe") { continue; }
-        fs::write(root.join(name), "").unwrap();
+        if name.eq_ignore_ascii_case("icebr.exe") {
+            fs::write(root.join(name), b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+        } else {
+            fs::write(root.join(name), "").unwrap();
+        }
     }
     for (key, optional, valid, invalid) in [
         ("gameDir", false, root.to_owned(), root.join("missing")),
         (
             "larpExe",
             false,
-            root.join("custom.EXE"),
+            root.join("icebr.exe"),
             root.join(GAME_EXE),
         ),
         (
