@@ -138,3 +138,12 @@ These are source-level reviews and edits only. No Rust tests, Windows build, lau
 - The runtime keyboard/mouse module no longer falls back to `%LOCALAPPDATA%\\larp\\bindings.ini`; it uses the ICEBR data directory or `%LOCALAPPDATA%\\icebr\\bindings.ini`. Explicit custom bindings remain supported.
 - Removed the obsolete Tauri `import_saves` command and its registration. The frontend uses only the preview/confirmation-based `preview_save_import` + `import_save_slots` flow. The internal legacy helper remains for existing unit coverage but is no longer exposed as a frontend command.
 - Relevant commits: `68bb37cfd2b6601ef2d92a4361e5797dec1d6459`, `28e68acb9ed62734c321501268141fff5742062f`, `9805bbdac9f97b014951d0cc864275cbf042bee1`, `f21f448560c6cefc71da270ce3dd9f5cd08cfbc3`.
+
+## Windows executable build pipeline
+
+- Extended `.github/workflows/check.yml` to run the actual portable Windows x64 release packager after the runtime/launcher test suite.
+- CI invokes `scripts/build-release.ps1 -SkipInstaller`: it builds both executables from the checked-out commit, embeds and verifies a shared ICEBR build ID, stages the shader replacements, creates `dist/icebr-win64.zip`, and writes `dist/SHA256SUMS.txt`.
+- The resulting package and checksum file are uploaded as a 14-day Actions artifact named `icebr-win64-<commit>`.
+- Workflow timeout raised to 90 minutes to allow the optimized release link and shader compilation.
+- This pipeline has been committed but no Actions run has yet been observed for the latest commit. A green run is required before calling the generated package build-validated. It still does not prove game launch, save compatibility, or frame-generation behavior.
+- Commit: `3ff952da7608ee93306a2396e6c47244a69e0b03`.
