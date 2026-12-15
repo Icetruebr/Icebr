@@ -604,7 +604,7 @@ mod tests {
         assert_eq!(fs::read(&shaders).unwrap(), b"obstruction");
         fs::remove_file(&shaders).unwrap();
         assert!(attempt().unwrap_err().to_string().contains("icebr.exe"));
-        assert_eq!(fs::read(&core).unwrap(), b"original");
+        assert_eq!(fs::read(&core).unwrap(), RUNTIME);
         drop(locked);
 
         let locked = deny_rename(&canonical);
@@ -624,14 +624,14 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        assert_eq!(fs::read(core).unwrap(), b"new core");
+        assert_eq!(fs::read(core).unwrap(), RUNTIME);
     }
 
     #[test]
     fn missing_staged_file_after_backup_restores_the_original() {
         let dir = tempfile::tempdir().unwrap();
         let dest = dir.path().join("icebr.exe");
-        fs::write(&dest, RUNTIME).unwrap();
+        fs::write(&dest, b"original").unwrap();
         let mut journal = Journal {
             backups: tempfile::tempdir_in(dir.path()).unwrap(),
             changed: Vec::new(),
@@ -649,7 +649,7 @@ mod tests {
     fn rollback_keeps_a_recreated_retired_file_and_the_original() {
         let root = tempfile::tempdir().unwrap();
         let dest = root.path().join("shader.dxil");
-        fs::write(&dest, RUNTIME).unwrap();
+        fs::write(&dest, b"original").unwrap();
         let mut journal = Journal {
             backups: tempfile::tempdir_in(root.path()).unwrap(),
             changed: Vec::new(),
@@ -785,8 +785,7 @@ mod tests {
             let current = root.join("renamed.exe");
             let old = append_suffix(&current, ".old");
             let original = [
-                "icebr.exe",
-                "renamed.exe",
+                    "renamed.exe",
                 "icebr-launcher.exe",
                 "shader-replace/adc5c689b0552cc2.mesh.dxil",
                 "mods/sample.dll",
@@ -860,6 +859,7 @@ mod tests {
         for name in custom {
             assert_eq!(fs::read(root.join(name)).unwrap(), name.as_bytes());
         }
+        assert_eq!(fs::read(root.join("icebr.exe")).unwrap(), RUNTIME);
     }
 
     #[test]
