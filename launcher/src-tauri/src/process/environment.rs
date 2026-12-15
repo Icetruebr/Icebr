@@ -237,7 +237,7 @@ pub(super) fn build(
             ))
         } else {
             // A stale saved path falls back just like an unset one (#311).
-            crate::bindings::write_resolved(
+            Some(crate::bindings::write_resolved(
                 Path::new(""),
                 &paths.game_dir,
                 &paths.data_dir,
@@ -254,8 +254,7 @@ pub(super) fn build(
                     }
                     Ok(file.to_owned())
                 },
-            )
-            .ok()
+            )?)
         };
         if let Some(bindings) = bindings_file {
             child.env("LARP_MNK_BINDINGS", bindings);

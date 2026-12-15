@@ -196,11 +196,11 @@ const CHANGED: &str = "bindings-changed";
 
 /// ICEBR keeps its default key bindings with its own data, never in the
 /// game installation. An explicitly selected file remains supported.
-fn default_path(game_dir: &Path, data_dir: &Path) -> PathBuf {
+fn default_path(data_dir: &Path, base: &Path) -> PathBuf {
     if !data_dir.as_os_str().is_empty() {
         data_dir.join(FILE)
     } else {
-        game_dir.join(FILE)
+        base.join(FILE)
     }
 }
 
@@ -210,14 +210,11 @@ pub fn use_configured(bindings: &Path) -> bool {
     !bindings.as_os_str().is_empty() && !matches!(bindings.try_exists(), Ok(false))
 }
 
-pub fn resolve_path(bindings: &Path, game_dir: &Path, data_dir: &Path, base: &Path) -> PathBuf {
+pub fn resolve_path(bindings: &Path, _game_dir: &Path, data_dir: &Path, base: &Path) -> PathBuf {
     if use_configured(bindings) {
         return bindings.to_owned();
     }
-    if !data_dir.as_os_str().is_empty() || !game_dir.as_os_str().is_empty() {
-        return default_path(game_dir, data_dir);
-    }
-    base.join(FILE)
+    default_path(data_dir, base)
 }
 
 /// Play, Save and Reset can fall back only when creating a missing default.
@@ -234,25 +231,9 @@ pub fn write_resolved<T>(
     if let Some(source) = expected {
         ensure!(target == source.path, CHANGED);
     }
-    let error = match write(&target) {
-        Ok(payload) => return Ok(payload),
-        Err(error) => error,
-    };
-    let default_in_game = !use_configured(bindings)
-        && !game_dir.as_os_str().is_empty()
-        && !data_dir.as_os_str().is_empty()
-        && target == game_dir.join(FILE)
-        && expected.is_none_or(|source| source.digest.is_none());
-    let fallback = data_dir.join(FILE);
-    if !default_in_game
-        || fallback == target
-        || !error.chain().any(|cause| cause.is::<std::io::Error>())
-        || !matches!(target.try_exists(), Ok(false))
-    {
-        return Err(error);
-    }
-    // A newly created fallback must never be overwritten with the old draft.
-    write(&fallback).map_err(|second| if second.to_string() == CHANGED { second } else { error })
+    // Never redirect a failed write to another location. In particular, a
+    // bindings error must not silently create or modify a file in the game folder.
+    write(&target)
 }
 
 fn parse_flag(input: &str) -> Option<bool> {
@@ -1235,7 +1216,7 @@ mod tests {
     }
 
     #[test]
-    fn the_default_bindings_file_is_always_in_icebr_data() {
+    fn the_default_bindings_file_never_uses_the_game_folder() {
         let dir = tempfile::tempdir().unwrap();
         let (game, data, base) = (
             dir.path().join("game"),
@@ -1257,13 +1238,13 @@ mod tests {
         assert_eq!(resolve_path(&chosen, &game, &data, &base), in_data);
         fs::write(&chosen, "X = Space\n").unwrap();
         assert_eq!(resolve_path(&chosen, &game, &data, &base), chosen);
-        assert_eq!(resolve_path(none, &game, none, &base), in_game);
+        assert_eq!(resolve_path(none, &game, none, &base), base.join(FILE));
         assert_eq!(resolve_path(none, none, &data, &base), in_data);
         assert_eq!(resolve_path(none, none, none, &base), base.join("bindings.ini"));
     }
 
     #[test]
-    fn default_bindings_never_write_into_the_game_folder() {
+    fn default_bindings_never_write_into_the_game_folder_or_fallback_silently() {
         let dir = tempfile::tempdir().unwrap();
         let (game, data, base) = (
             dir.path().join("game"),
@@ -1354,7 +1335,7 @@ mod tests {
             }
         };
 
-        // Boot saw no file. Play created the fallback and F10 changed it.
+        // Boot saw no file. Play created the private default and F10 changed it.
         let fresh = open(none);
         fs::write(&data_file, "A = S\n").unwrap();
         reject(none, &fresh);
