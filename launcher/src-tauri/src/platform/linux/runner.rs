@@ -147,12 +147,37 @@ pub(crate) struct LaunchContext {
     pub(crate) game: PathBuf,
 }
 
-fn sanitize_runtime_environment(env: &mut Environment) {
+fn sanitize_runtime_environment(env: &mut Environment) -> Result<Option<PathBuf>> {
+    // FSR is an explicit runtime path override. Resolve it before removing public ICEBR aliases,
+    // then re-inject only the validated internal key.
+    let fsr = env
+        .path("ICEBR_FSR_PATH")
+        .or_else(|| env.path("LARP_FSR_PATH"))
+        .map(|path| env.resolved(&path))
+        .transpose()?;
+    const MANAGED_PATH_KEYS: &[&str] = &[
+        "LARP_GAME_DIR",
+        "LARP_GAME_EXE",
+        "LARP_DATA_DIR",
+        "LARP_CACHE_DIR",
+        "LARP_SHADER_REPLACE",
+        "LARP_MNK_BINDINGS",
+        "LARP_MODS_DIR",
+        "LARP_DLSS_PATH",
+        "LARP_XESS_PATH",
+        "LARP_STREAMLINE_DIR",
+        "LARP_MFG_UNLOCKER",
+        "LARP_DLSS_INT8_DIR",
+        "LARP_OVERLAY_THEME",
+        "LARP_NO_MODS",
+        "LARP_OWNED",
+    ];
     env.0.retain(|key, _| {
         let name = key.to_string_lossy().to_ascii_uppercase();
         (!name.starts_with("ICEBR_") || name == "ICEBR_RUNNER")
-            && !crate::process::is_managed_larp_env(&name)
+            && !MANAGED_PATH_KEYS.contains(&name.as_str())
     });
+    Ok(fsr)
 }
 impl LaunchContext {
     pub(crate) fn new(c: &mut Config, kind: Kind) -> Result<Self> {
@@ -183,10 +208,14 @@ impl LaunchContext {
         }
         env.0.insert("WINEPREFIX".into(), prefix.into());
         env.resolve_state(&mut c.paths)?;
-        sanitize_runtime_environment(&mut env);
+        let inherited_fsr = sanitize_runtime_environment(&mut env)?;
         env.0.insert("ICEBR_RUNNER".into(), opts.runner.name().into());
-        if !opts.fsr.as_os_str().is_empty() {
-            let fsr = env.expand(&opts.fsr)?;
+        let fsr = if !opts.fsr.as_os_str().is_empty() {
+            Some(env.expand(&opts.fsr)?)
+        } else {
+            inherited_fsr
+        };
+        if let Some(fsr) = fsr {
             env.0.insert("LARP_FSR_PATH".into(), fsr.into());
         }
         for (key, value) in opts.overrides()? {
@@ -315,10 +344,13 @@ mod tests {
             (OsString::from("LARP_DATA_DIR"), OsString::from("/old/larp-data")),
             (OsString::from("LARP_GAME_DIR"), OsString::from("/old/game")),
             (OsString::from("LARP_MODS_DIR"), OsString::from("/old/mods")),
+            (OsString::from("LARP_FSR_PATH"), OsString::from("/run/media/test/fsr")),
+            (OsString::from("LARP_FRAME_RATE"), OsString::from("40")),
             (OsString::from("LARP_D3D12_DRED"), OsString::from("1")),
             (OsString::from("LARP_PIPELINE_WORKERS"), OsString::from("4")),
         ]));
-        sanitize_runtime_environment(&mut env);
+        let fsr = sanitize_runtime_environment(&mut env).unwrap();
+        assert_eq!(fsr, Some(PathBuf::from("/run/media/test/fsr")));
         assert_eq!(env.path("ICEBR_RUNNER"), Some(PathBuf::from("proton")));
         for key in [
             "ICEBR_DATA_DIR",
