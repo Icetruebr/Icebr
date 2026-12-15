@@ -66,6 +66,7 @@ The following source changes are now committed on `gta6-optimization`:
 - Removed the automatic NVIDIA driver-profile probe from normal gameplay. The profile operation remains an explicit user action.
 - Hardened Windows PC checks: the NVIDIA shader-heap profile is no longer executed during automatic checks because its runtime command writes to the persistent, system-wide driver profile database. Applying it remains an explicit action with UAC; stale VODKA labels in GPU/profile checks were replaced with ICEBR.
 - Blocked custom mods directories located inside a VODKA/LARP installation, preventing mod management from creating folders or toggling files in the known-good runtime. Updated mod-test fixtures to use executables carrying ICEBR identity and build markers.
+- Added decision D-010: persistent Windows/driver changes are read-only during automatic checks and require a separate, clearly disclosed user action to apply.
 - Confirmed the backup implementation has no automatic retention/pruning routine; backups are retained until the user manages them.
 - Disabled the legacy publisher that pushed releases to the upstream VODKA mirror.
 - Updated the README to state that ICEBR is still a development build and has no validated public release.
