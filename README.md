@@ -28,11 +28,9 @@ Historical technical notes and benchmark tables below were inherited from the VO
 
 ## Quick start
 
-For a per-user Windows installation, download `VODKA-Setup.exe` and `SHA256SUMS.txt` from the same release. Compare the installer hash using `Get-FileHash -Algorithm SHA256 .\VODKA-Setup.exe` before running it. Choose a dedicated VODKA folder.
+ICEBR does not have a validated public release yet. The intended Windows package names are `ICEBR-Setup.exe` and `icebr-win64.zip`; do not substitute VODKA release files. Once a build passes the Windows CI, isolation, and gameplay gates, install ICEBR in its own dedicated folder, separate from both VODKA and the game.
 
-For a portable installation, download `vodka-win64.zip` and `SHA256SUMS.txt` from the same release. Compare the listed hash with the output of `Get-FileHash -Algorithm SHA256 .\vodka-win64.zip`, then extract the ZIP to a writable folder outside your game directory.
-
-To keep launcher settings beside the executable, create an empty file named `vodka-portable.txt` next to `vodka-launcher.exe` before first launch. Existing saves and settings stay where they are.
+For a portable ICEBR build, create an empty `icebr-portable.txt` beside `icebr-launcher.exe` before first launch. ICEBR must use its own writable state; it must not adopt VODKA's data, cache, or saves automatically.
 
 New installations follow the Windows display language. Choose **Settings → Game & Paths → Launcher Language** to switch languages or return to **System Default**. This setting only changes the launcher. The game has its own text and subtitle setting.
 
@@ -73,11 +71,11 @@ $env:LARP_FRAME_RATE = '60'
 .\icebr.exe run 'F:\Games\Xbox Series Title\game_scarlett_master.exe' --execute --console series-s
 ```
 
-Run `.\icebr.exe config` to see the active data and cache paths. On Windows they default to `%LOCALAPPDATA%\larp\data` and `%LOCALAPPDATA%\larp\cache`. If a `data` or `cache` folder already exists beside `vodka.exe`, as in a portable installation, that folder is used instead, and the launcher picks it up on first run too. Set `LARP_DATA_DIR` and `LARP_CACHE_DIR` to use other locations outside the source checkout.
+Run `.\\icebr.exe config` to see the runtime's active paths. ICEBR stores data and cache in its own `icebr-data` and `icebr-cache` folders. The child runtime receives those locations through the upstream-compatible `LARP_DATA_DIR` and `LARP_CACHE_DIR` variables; ICEBR rejects paths that overlap VODKA's legacy state, the game folder, or the runtime folder.
 
-### Native DLSS Frame Generation on RTX 20/30/40/50 (Built-in MFG-Unlocker)
+### DLSS Frame Generation
 
-On NVIDIA RTX GPUs (including RTX 20/30/40 series), the launcher integrates [Universal MFG-Unlocker v1.7.3](https://github.com/dashdogy/MFG-Unlocker) directly alongside NVIDIA Streamline so you get **native DLSS Frame Generation (2×–4×) + NVIDIA Reflex** with much higher visual quality than FSR Frame Generation:
+The upstream runtime supports native DLSS Frame Generation through Streamline. MFG-Unlocker is a separate optional path for supported RTX 20/30/40 configurations; ICEBR does not enable it automatically. RTX 50-series native Frame Generation should be evaluated independently from the MFG-Unlocker path:
 
 ```ini
 upscaler = dlss
