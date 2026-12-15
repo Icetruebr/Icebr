@@ -340,7 +340,7 @@ fn play_and_the_keybinds_tab_use_the_same_default_bindings_file() {
     let config = Config {
         paths: config::Paths {
             game_dir: game.clone(),
-            larp_exe: root.join("icebr.exe"),
+            larp_exe: runtime_fixture(&root.join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: root.join("cache"),
             ..Default::default()
@@ -395,7 +395,7 @@ fn play_sets_dlss_int8_environment_only_when_enabled() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("icebr.exe"),
+            larp_exe: runtime_fixture(&root.join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -552,7 +552,7 @@ fn every_key_prepare_command_sets_is_managed() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("icebr.exe"),
+            larp_exe: runtime_fixture(&root.join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -617,7 +617,7 @@ fn optional_overrides_preserve_auto_and_route_playstation_independently_of_effec
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("icebr.exe"),
+            larp_exe: runtime_fixture(&root.join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -707,7 +707,7 @@ fn unreadable_mfg_settings_are_left_alone() {
     let config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("icebr.exe"),
+            larp_exe: runtime_fixture(&root.join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
