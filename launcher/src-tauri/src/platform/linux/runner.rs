@@ -300,3 +300,38 @@ impl LaunchContext {
         self.env.0.get(OsStr::new("ICEBR_MOUSE_RAW_THREAD")).or_else(|| self.env.0.get(OsStr::new("LARP_MOUSE_RAW_THREAD"))).cloned()
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{collections::BTreeMap, ffi::OsString};
+
+    #[test]
+    fn sanitization_removes_inherited_identity_and_managed_path_aliases() {
+        let mut env = Environment(BTreeMap::from([
+            (OsString::from("ICEBR_DATA_DIR"), OsString::from("/old/data")),
+            (OsString::from("ICEBR_CACHE_DIR"), OsString::from("/old/cache")),
+            (OsString::from("ICEBR_SHADER_REPLACE"), OsString::from("/old/shaders")),
+            (OsString::from("ICEBR_RUNNER"), OsString::from("proton")),
+            (OsString::from("LARP_DATA_DIR"), OsString::from("/old/larp-data")),
+            (OsString::from("LARP_GAME_DIR"), OsString::from("/old/game")),
+            (OsString::from("LARP_MODS_DIR"), OsString::from("/old/mods")),
+            (OsString::from("LARP_D3D12_DRED"), OsString::from("1")),
+            (OsString::from("LARP_PIPELINE_WORKERS"), OsString::from("4")),
+        ]));
+        sanitize_runtime_environment(&mut env);
+        assert_eq!(env.path("ICEBR_RUNNER"), Some(PathBuf::from("proton")));
+        for key in [
+            "ICEBR_DATA_DIR",
+            "ICEBR_CACHE_DIR",
+            "ICEBR_SHADER_REPLACE",
+            "LARP_DATA_DIR",
+            "LARP_GAME_DIR",
+            "LARP_MODS_DIR",
+        ] {
+            assert!(env.value(key).is_none(), "{key} must not leak into the runtime");
+        }
+        assert_eq!(env.value("LARP_D3D12_DRED"), Some(OsStr::new("1")));
+        assert_eq!(env.value("LARP_PIPELINE_WORKERS"), Some(OsStr::new("4")));
+    }
+}
+
