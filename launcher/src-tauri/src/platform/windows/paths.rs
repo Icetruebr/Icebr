@@ -42,12 +42,7 @@ pub fn initial(base: &Path) -> Config {
         .flatten()
         .filter(|dir| !dir.as_os_str().is_empty())
         .flat_map(|dir| {
-            [
-                dir.join("vodka.exe"),
-                dir.join("bin").join("vodka.exe"),
-                dir.join("larp.exe"),
-                dir.join("bin").join("larp.exe"),
-            ]
+            [dir.join("icebr.exe"), dir.join("bin").join("icebr.exe")]
         })
         .find(|file| file.is_file())
         .unwrap_or_default();

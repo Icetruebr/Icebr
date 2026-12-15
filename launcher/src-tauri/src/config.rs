@@ -1,5 +1,6 @@
 use std::{
     env, fs,
+    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -418,21 +419,50 @@ pub fn data_dir(path: &Path) -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// A custom runner may have any name, including in the title directory.
-/// Check both the saved name and the file it points at before launching (#1456).
+/// ICEBR only launches a runtime carrying the identity compiled into this fork.
+/// The marker is searched as a byte sequence; the executable is never executed to identify it.
+const ICEBR_RUNTIME_MARKER: &[u8] = b"ICEBR-RUNTIME-ID;";
+
+fn has_icebr_runtime_identity(path: &Path) -> Result<bool> {
+    let mut file = fs::File::open(path)
+        .with_context(|| format!("Opening selected runtime {}", path.display()))?;
+    let mut chunk = [0u8; 64 * 1024];
+    let mut carry = Vec::new();
+
+    loop {
+        let read = file.read(&mut chunk)?;
+        if read == 0 {
+            return Ok(false);
+        }
+        let mut scan = carry;
+        scan.extend_from_slice(&chunk[..read]);
+        if scan.windows(ICEBR_RUNTIME_MARKER.len()).any(|part| part == ICEBR_RUNTIME_MARKER) {
+            return Ok(true);
+        }
+        let keep = ICEBR_RUNTIME_MARKER.len().saturating_sub(1);
+        carry = scan[scan.len().saturating_sub(keep)..].to_vec();
+    }
+}
+
+/// A custom path is accepted only when the executable proves it was built from ICEBR.
 pub fn validate_runner_target(path: &Path) -> Result<()> {
     let resolved = path.canonicalize().ok();
-    check_runner_names(path, resolved.as_deref())
+    check_runner_names(path, resolved.as_deref())?;
+    ensure!(
+        has_icebr_runtime_identity(path)?,
+        "This executable is not an ICEBR runtime. Select an icebr.exe built from this project."
+    );
+    Ok(())
 }
 
 fn check_runner_names(path: &Path, resolved: Option<&Path>) -> Result<()> {
     const LAUNCHER: &str =
-        "That is the launcher itself. Check the VODKA core in Settings → Folders.";
+        "That is the launcher itself. Select the ICEBR runtime in Settings → Folders.";
     for candidate in std::iter::once(path).chain(resolved) {
         if let Some(name) = candidate.file_name() {
             ensure!(
                 !name.eq_ignore_ascii_case(GAME_EXE),
-                "Check the VODKA core in Settings → Folders."
+                "Select the ICEBR runtime in Settings → Folders."
             );
             ensure!(
                 !name.eq_ignore_ascii_case("vodka-launcher.exe")
@@ -502,30 +532,9 @@ pub fn validate_path(key: &str, path: &Path) -> Result<()> {
 }
 
 #[cfg(any(windows,test))]
-pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
-    let is_legacy_name = paths
-        .larp_exe
-        .file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.eq_ignore_ascii_case("larp.exe"));
-    if is_legacy_name
-        && let Some(parent) = paths.larp_exe.parent()
-    {
-        let sibling = parent.join("vodka.exe");
-        if sibling.is_file() {
-            paths.larp_exe = sibling;
-            return true;
-        }
-    }
-    if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
-        && let Some(dir) = beside
-    {
-        let beside_vodka = dir.join("vodka.exe");
-        if beside_vodka.is_file() {
-            paths.larp_exe = beside_vodka;
-            return true;
-        }
-    }
+pub fn migrate_core_exe(_: &mut Paths, _: Option<&Path>) -> bool {
+    // Never migrate an ICEBR installation to a VODKA/LARP executable.
+    // Runtime selection must be explicit and pass validate_runner_target().
     false
 }
 
@@ -660,7 +669,7 @@ mod tests {
     }
 
     #[test]
-    fn migrates_legacy_larp_exe_to_vodka_exe() {
+    fn legacy_runner_is_never_auto_migrated_to_vodka() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
         let vodka = dir.path().join("vodka.exe");
@@ -670,8 +679,8 @@ mod tests {
             larp_exe: legacy,
             ..Paths::default()
         };
-        assert!(migrate_core_exe(&mut paths, None));
-        assert_eq!(paths.larp_exe, vodka);
+        assert!(!migrate_core_exe(&mut paths, None));
+        assert_eq!(paths.larp_exe, legacy);
     }
 
     #[test]

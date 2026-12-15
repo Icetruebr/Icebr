@@ -70,8 +70,12 @@ fn tune_allocator() {
     }
 }
 
-/// The build's identity (`build.rs` `build_id`), kept in the executable as
-/// `VODKA-BUILD-ID:<id>;` for the release script to check and logged at start.
+/// Stable identity marker used by the ICEBR launcher to reject foreign runtimes.
+/// This is deliberately independent of the executable filename.
+#[used]
+static ICEBR_RUNTIME_IDENTITY: &str = concat!("ICEBR-RUNTIME-ID;", env!("CARGO_PKG_VERSION"), ";");
+
+/// Build provenance marker retained for release packaging and diagnostics.
 #[used]
 static BUILD_ID: &str = concat!("VODKA-BUILD-ID:", env!("VODKA_BUILD_ID"), ";");
 
