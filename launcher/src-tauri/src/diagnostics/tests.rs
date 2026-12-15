@@ -126,7 +126,7 @@ fn report_uses_validated_settings_and_verified_release_stamp_without_running_it(
         "upscaler_mode = native\nnickname = private-data\n",
     )
     .unwrap();
-    let exe = b"MZ...ICEBR-BUILD-ID:123456789abc-20261212000000;";
+    let exe = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:123456789abc-20261212000000;";
     fs::write(&paths.larp_exe, exe).unwrap();
     let mut history = History::default();
     for (source, kind, path) in [

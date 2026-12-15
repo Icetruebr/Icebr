@@ -70,7 +70,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
         "Downloaded release archive is missing the core executable"
     );
     ensure!(
-        !installed_icebr_exe || launcher_bytes.is_some(),
+        launcher_bytes.is_some(),
         "Downloaded ICEBR release is missing icebr-launcher.exe"
     );
 

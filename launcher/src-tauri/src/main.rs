@@ -265,7 +265,7 @@ fn updater_runtime_install_keeps_operations_exclusive_and_settings_available() {
     let temp = tempfile::tempdir().unwrap();
     let state = Launcher::new(temp.path().to_owned());
     let exe = state.base.join("icebr.exe");
-    fs::write(&exe, b"fixture").unwrap();
+    fs::write(&exe, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
     runtime_operation(&state, &exe, |_| {
         assert!(!*state.settings_io.try_lock().unwrap());
         assert!(state.operations.try_lock().is_err());

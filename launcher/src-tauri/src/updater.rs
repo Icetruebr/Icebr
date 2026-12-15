@@ -880,7 +880,6 @@ mod tests {
 
     fn update_package() -> install::Package {
         const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
-        const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
         let mut zip = zip::ZipWriter::new(tempfile::tempfile().unwrap());
         for name in ["icebr.exe", "icebr-launcher.exe"] {
             zip.start_file(name, SimpleFileOptions::default()).unwrap();
