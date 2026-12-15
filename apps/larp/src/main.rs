@@ -77,20 +77,25 @@ fn tune_allocator() {
 fn icebr_environment_aliases(
     vars: impl IntoIterator<Item = (OsString, OsString)>,
 ) -> Vec<(OsString, OsString)> {
-    vars.into_iter()
-        .filter_map(|(key, value)| {
-            let name = key.to_str()?;
-            let prefix = name.get(..6)?;
-            if !prefix.eq_ignore_ascii_case("ICEBR_") {
-                return None;
-            }
-            let suffix = name.get(6..)?;
-            if suffix.is_empty() {
-                return None;
-            }
-            Some((OsString::from(format!("LARP_{}", suffix.to_ascii_uppercase())), value))
-        })
-        .collect()
+    let mut mapped = Vec::new();
+    for (key, value) in vars {
+        let Some(name) = key.to_str() else { continue };
+        let Some(prefix) = name.get(..6) else { continue };
+        if !prefix.eq_ignore_ascii_case("ICEBR_") {
+            continue;
+        }
+        let Some(suffix) = name.get(6..) else { continue };
+        if suffix.is_empty() {
+            continue;
+        }
+        let alias = OsString::from(format!("LARP_{}", suffix.to_ascii_uppercase()));
+        // Keep the first ICEBR value when differently-cased or repeated
+        // public keys normalize to the same inherited runtime key.
+        if !mapped.iter().any(|(existing, _)| existing == &alias) {
+            mapped.push((alias, value));
+        }
+    }
+    mapped
 }
 
 fn apply_icebr_environment_aliases() {
@@ -426,7 +431,7 @@ mod tests {
             (OsString::from("ICEBR_"), OsString::from("ignored")),
         ]);
         assert_eq!(mapped, [
-            (OsString::from("ICEBR_DATA_DIR"), OsString::from("C:/ICEBR/data")),
+            (OsString::from("LARP_DATA_DIR"), OsString::from("C:/ICEBR/data")),
             (OsString::from("LARP_MODS_DIR"), OsString::from("C:/ICEBR/mods")),
         ]);
     }
