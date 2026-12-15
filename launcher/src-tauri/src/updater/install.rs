@@ -785,7 +785,8 @@ mod tests {
             let current = root.join("renamed.exe");
             let old = append_suffix(&current, ".old");
             let original = [
-                    "renamed.exe",
+                "icebr.exe",
+                "renamed.exe",
                 "icebr-launcher.exe",
                 "shader-replace/adc5c689b0552cc2.mesh.dxil",
                 "mods/sample.dll",
@@ -835,7 +836,6 @@ mod tests {
         let custom = [
             "shader-replace/1111222233334444.pixel.dxil",
             "data/settings.ini",
-            "icebr.exe",
             "mods/vise.dll",
             "cache/test",
             "launcher-config.json",
