@@ -71,7 +71,7 @@ $env:LARP_FRAME_RATE = '60'
 .\icebr.exe run 'F:\Games\Xbox Series Title\game_scarlett_master.exe' --execute --console series-s
 ```
 
-Run `.\\icebr.exe config` to see the runtime's active paths. ICEBR stores data and cache in its own `icebr-data` and `icebr-cache` folders. The child runtime receives those locations through the upstream-compatible `LARP_DATA_DIR` and `LARP_CACHE_DIR` variables; ICEBR rejects paths that overlap VODKA's legacy state, the game folder, or the runtime folder.
+Run `\.\icebr.exe config` to see the runtime's active paths. ICEBR stores data and cache in its own `icebr-data` and `icebr-cache` folders. The child runtime receives those locations through the upstream-compatible `LARP_DATA_DIR` and `LARP_CACHE_DIR` variables; ICEBR rejects paths that overlap VODKA's legacy state, the game folder, or the runtime folder.
 
 ### DLSS Frame Generation
 
