@@ -330,8 +330,7 @@ fn play_falls_back_only_for_missing_saved_bindings() {
     fs::write(&config.paths.bindings, b"custom").unwrap();
     assert_eq!(selected(&config), config.paths.bindings);
     config.paths.bindings = game.join(GAME_EXE);
-    let err = prepare_command(&config, root, Kind::Play).unwrap_err();
-    assert!(err.to_string().len() > 0, "invalid bindings path must be rejected");
+    assert!(prepare_command(&config, root, Kind::Play).is_err());
 }
 
 #[test]
