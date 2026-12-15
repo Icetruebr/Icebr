@@ -1,5 +1,10 @@
 use super::*;
 
+fn runtime_fixture(path: &Path) -> PathBuf {
+    fs::write(path, b"MZ\\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+    path.to_owned()
+}
+
 #[test]
 fn truekeys_requires_both_loaders_and_the_ini() {
     let temp = tempfile::tempdir().unwrap();
@@ -78,7 +83,7 @@ fn title_executable_is_never_the_runner_for_play_or_preparation() {
     let folder = cfg.paths.game_dir.clone();
     for name in ["icebr.exe", "larp.exe", "my-runtime.exe"] {
         let runner = folder.join(name);
-        fs::write(&runner, b"runner").unwrap();
+        fs::write(&runner, b"MZ\\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
         assert_eq!(runtime_dir(&runner).unwrap(), folder);
     }
 
@@ -108,7 +113,7 @@ fn play_and_prepare_check_the_same_shader_subdirectory_before_launch() {
     let cfg = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: root.join("icebr.exe"),
+            larp_exe: runtime_fixture(&root.join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: cache.clone(),
             ..Default::default()
