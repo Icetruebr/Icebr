@@ -57,6 +57,7 @@ These are source changes only. They are not yet proven to compile or work end-to
 The following source changes are now committed on `gta6-optimization`:
 
 - Added an embedded `ICEBR-RUNTIME-ID` marker and made runner validation reject executables without it.
+- Strengthened runner selection to require both the ICEBR runtime marker and the embedded `ICEBR-BUILD-ID` provenance marker; added a regression test proving an identity-only executable is rejected.
 - Removed automatic discovery and migration to `vodka.exe` / `larp.exe`.
 - Renamed Windows runtime, launcher, package, installer, and build identifiers to ICEBR.
 - Updated Linux packaging and CI references to the ICEBR executable names.
@@ -83,6 +84,7 @@ Immediate validation work:
 - [ ] Full audit of launcher-to-runtime process launch and environment propagation.
 - [ ] Confirm all writable paths are isolated, including settings, logs, shader cache, bindings, mods, and temporary files.
 - [ ] Confirm the actual game executable discovery and launch flow remains intact.
+- [ ] Execute the new runtime-provenance regression test on Windows; source change committed but not executed in this environment.
 - [ ] Confirm the Rust/Tauri code compiles and tests pass on Windows.
 - [ ] Confirm frontend build and packaging.
 - [ ] Confirm ICEBR can install/run side-by-side with VODKA without sharing mutable state.
