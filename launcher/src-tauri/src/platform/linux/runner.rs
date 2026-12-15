@@ -146,6 +146,14 @@ pub(crate) struct LaunchContext {
     pub(super) install: Install,
     pub(crate) game: PathBuf,
 }
+
+fn sanitize_runtime_environment(env: &mut Environment) {
+    env.0.retain(|key, _| {
+        let name = key.to_string_lossy().to_ascii_uppercase();
+        (!name.starts_with("ICEBR_") || name == "ICEBR_RUNNER")
+            && !crate::process::is_managed_larp_env(&name)
+    });
+}
 impl LaunchContext {
     pub(crate) fn new(c: &mut Config, kind: Kind) -> Result<Self> {
         ensure!(kind != Kind::Profile, "Driver profiles require Windows");
@@ -157,8 +165,6 @@ impl LaunchContext {
         install.validate(&c.paths.larp_exe)?;
         c.paths.larp_exe = install.core.clone();
         c.paths.shader_replace = install.shaders.clone();
-        // Do not inherit entitlement flags from a different launcher session.
-        env.0.remove(OsStr::new("LARP_OWNED"));
         let game = env.selected_game(c)?;
         c.paths.game_dir = game.parent().unwrap().to_owned();
         if game.file_name() != Some(OsStr::new(crate::config::GAME_EXE)) {
@@ -171,19 +177,21 @@ impl LaunchContext {
             Runner::Proton => (proton, "PROTONPATH", &opts.proton),
             Runner::Wine => (wine, "WINE", &opts.wine),
         };
-        for (name, path) in [(key, tool), ("ICEBR_FSR_PATH", &opts.fsr)] {
-            if !path.as_os_str().is_empty() {
-                let path = env.expand(path)?;
-                env.0.insert(name.into(), path.into());
-            }
+        if !tool.as_os_str().is_empty() {
+            let tool = env.expand(tool)?;
+            env.0.insert(key.into(), tool.into());
         }
-        env.0
-            .insert("ICEBR_RUNNER".into(), opts.runner.name().into());
         env.0.insert("WINEPREFIX".into(), prefix.into());
+        env.resolve_state(&mut c.paths)?;
+        sanitize_runtime_environment(&mut env);
+        env.0.insert("ICEBR_RUNNER".into(), opts.runner.name().into());
+        if !opts.fsr.as_os_str().is_empty() {
+            let fsr = env.expand(&opts.fsr)?;
+            env.0.insert("LARP_FSR_PATH".into(), fsr.into());
+        }
         for (key, value) in opts.overrides()? {
             env.0.insert(key.into(), value.into());
         }
-        env.resolve_state(&mut c.paths)?;
         env.0
             .insert("LARP_LINUX_DATA".into(), c.paths.data_dir.clone().into());
         env.0
