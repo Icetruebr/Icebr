@@ -82,10 +82,13 @@ fn title_executable_is_never_the_runner_for_play_or_preparation() {
     let root = temp.path();
     let mut cfg = shader_config(root);
     let folder = cfg.paths.game_dir.clone();
-    for name in ["icebr.exe", "larp.exe", "my-runtime.exe"] {
-        let runner = folder.join(name);
-        fs::write(&runner, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
-        assert_eq!(runtime_dir(&runner).unwrap(), folder);
+    let runner = folder.join("icebr.exe");
+    fs::write(&runner, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+    assert_eq!(runtime_dir(&runner).unwrap(), folder);
+    for name in ["larp.exe", "my-runtime.exe"] {
+        let renamed = folder.join(name);
+        fs::write(&renamed, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+        assert!(runtime_dir(&renamed).is_err());
     }
 
     let title = folder.join(GAME_EXE.to_ascii_uppercase());
