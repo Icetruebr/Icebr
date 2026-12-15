@@ -121,7 +121,7 @@ impl Runner {
         let launcher = crate::shortcut::launcher_path(&app)?;
         let installation = crate::instance::lock_runner(&app, &root, &launcher)?;
         let vendor = crate::hardware::detect().vendor_id;
-        let nvidia = configure_for_vendor(&mut config, kind, vendor)?;
+        configure_for_vendor(&mut config, kind, vendor)?;
         self.check_cancelled()?;
         let first = planned(&ctx, &config, &root, kind, false)?;
         self.check_cancelled()?;
@@ -150,7 +150,7 @@ impl Runner {
                 kind.label(),
                 config.paths.larp_exe.display()
             ));
-            let result = runner.run(&ctx, first, &config, &root, nvidia, &mut output);
+            let result = runner.run(&ctx, first, &config, &root, &mut output);
             if kind == Kind::Play
                 && config.launch.auto_minimize
                 && let Some(window) = output.app.get_webview_window("main")
@@ -253,7 +253,6 @@ impl Runner {
         mut first: Command,
         config: &Config,
         root: &Path,
-        nvidia: bool,
         output: &mut Output,
     ) -> Result<RunReport> {
         let kind = output.status.kind;
@@ -278,9 +277,6 @@ impl Runner {
                 }
                 crate::pcsetup::repair_bundled_promoted_sidecars(config, root);
                 warn_foreign_shaders(config, root, output);
-                if nvidia {
-                    check_nvprofile(&config.paths.larp_exe, root, output);
-                }
             }
             Kind::Shaders => {
                 crate::pcsetup::repair_bundled_promoted_sidecars(config, root);

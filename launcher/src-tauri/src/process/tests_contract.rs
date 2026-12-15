@@ -444,14 +444,6 @@ fn explicit_profile_and_play_probe_have_different_guards_and_environments() {
         Env::from([("LARP_LOG", "info"), ("NO_COLOR", "1")]),
     );
     assert!(!config.paths.cache_dir.exists());
-    let exe = &config.paths.larp_exe;
-    for name in [None, Some("GeForce RTX"), Some("AMD Radeon")] {
-        assert!(nvprofile_probe(name, exe, root).is_none());
-    }
-    let probe = nvprofile_probe(Some("nViDiA GeForce"), exe, root).unwrap();
-    assert_command(&probe, root, &["nvprofile"], Env::new());
-    assert_eq!(probe.get_envs().count(), 0);
-    assert!(nvprofile_probe(Some("NVIDIA"), &root.join("missing.exe"), root).is_none());
 }
 
 // Independent snapshot, including launch settings supplied by the shared title schema.

@@ -1,6 +1,5 @@
 use super::command;
-use crate::process::Output;
-use std::{path::Path, process::Command};
+use std::path::Path;
 pub(crate) fn ps_single_quote(text: &str) -> String {
     // PowerShell reads U+2018, U+2019, U+201A and U+201B as a single quote too.
     let mut quoted = String::with_capacity(text.len() + 2);
@@ -36,25 +35,3 @@ pub(crate) fn run_nvprofile_elevated(exe: &Path, root: &Path) -> bool {
         .is_ok_and(|s| s.success() || s.code() == Some(3))
 }
 
-pub(crate) fn nvprofile_probe(gpu: Option<&str>, exe: &Path, root: &Path) -> Option<Command> {
-    if !gpu.is_some_and(|name| name.to_ascii_lowercase().contains("nvidia")) || !exe.is_file() {
-        return None;
-    }
-    let mut probe = command(exe);
-    probe.current_dir(root).arg("nvprofile");
-    Some(probe)
-}
-
-/// Read-only check for the NVIDIA driver shader-heap profile.
-/// Applying a global driver profile is left to the explicit System action.
-pub(crate) fn check_nvprofile(exe: &Path, root: &Path, output: &mut crate::process::Output) {
-    let Some(mut probe) = nvprofile_probe(crate::hardware::detect().gpu.as_deref(), exe, root)
-    else {
-        return;
-    };
-    if probe.status().is_ok_and(|status| status.code() == Some(2)) {
-        output.note(
-            "NVIDIA shader profile is not configured. ICEBR will not change the global driver profile automatically; use the explicit System action if you want to apply it.",
-        );
-    }
-}
