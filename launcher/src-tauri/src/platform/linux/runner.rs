@@ -147,14 +147,20 @@ pub(crate) struct LaunchContext {
     pub(crate) game: PathBuf,
 }
 
-fn sanitize_runtime_environment(env: &mut Environment) -> Result<Option<PathBuf>> {
-    // FSR is an explicit runtime path override. Resolve it before removing public ICEBR aliases,
-    // then re-inject only the validated internal key.
-    let fsr = env
-        .path("ICEBR_FSR_PATH")
-        .or_else(|| env.path("LARP_FSR_PATH"))
-        .map(|path| env.resolved(&path))
-        .transpose()?;
+fn sanitize_runtime_environment(
+    env: &mut Environment,
+    configured_fsr: Option<&Path>,
+) -> Result<Option<PathBuf>> {
+    // FSR is an explicit runtime path override. A configured path wins over inherited values;
+    // otherwise resolve the inherited value before removing public ICEBR aliases.
+    let fsr = if let Some(path) = configured_fsr {
+        Some(env.expand(path)?)
+    } else {
+        env.path("ICEBR_FSR_PATH")
+            .or_else(|| env.path("LARP_FSR_PATH"))
+            .map(|path| env.resolved(&path))
+            .transpose()?
+    };
     const MANAGED_PATH_KEYS: &[&str] = &[
         "LARP_GAME_DIR",
         "LARP_GAME_EXE",
@@ -208,13 +214,9 @@ impl LaunchContext {
         }
         env.0.insert("WINEPREFIX".into(), prefix.into());
         env.resolve_state(&mut c.paths)?;
-        let inherited_fsr = sanitize_runtime_environment(&mut env)?;
+        let configured_fsr = (!opts.fsr.as_os_str().is_empty()).then_some(opts.fsr.as_path());
+        let fsr = sanitize_runtime_environment(&mut env, configured_fsr)?;
         env.0.insert("ICEBR_RUNNER".into(), opts.runner.name().into());
-        let fsr = if !opts.fsr.as_os_str().is_empty() {
-            Some(env.expand(&opts.fsr)?)
-        } else {
-            inherited_fsr
-        };
         if let Some(fsr) = fsr {
             env.0.insert("LARP_FSR_PATH".into(), fsr.into());
         }
@@ -349,7 +351,7 @@ mod tests {
             (OsString::from("LARP_D3D12_DRED"), OsString::from("1")),
             (OsString::from("LARP_PIPELINE_WORKERS"), OsString::from("4")),
         ]));
-        let fsr = sanitize_runtime_environment(&mut env).unwrap();
+        let fsr = sanitize_runtime_environment(&mut env, None).unwrap();
         assert_eq!(fsr, Some(PathBuf::from("/run/media/test/fsr")));
         assert_eq!(env.path("ICEBR_RUNNER"), Some(PathBuf::from("proton")));
         for key in [
