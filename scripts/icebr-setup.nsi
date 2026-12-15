@@ -1,9 +1,8 @@
 ; ICEBR per-user Windows installer (NSIS 3.x / MUI2)
 ; Built by scripts\build-release.ps1 with:
-;   /DVERSION=x.y.z /DPAYLOAD=<staged-vodka-win64-dir> /DICON=<icon.ico> /DOUTFILE=<ICEBR-Setup.exe>
+;   /DVERSION=x.y.z /DPAYLOAD=<staged-icebr-win64-dir> /DICON=<icon.ico> /DOUTFILE=<ICEBR-Setup.exe>
 ;
-; Installs into %LOCALAPPDATA%\ICEBR (no admin / UAC required) so ICEBR's
-; built-in self-updater can update icebr-launcher.exe and icebr.exe in place.
+; Installs into %LOCALAPPDATA%\ICEBR (no admin / UAC required) for its own isolated installation; runtime updates remain disabled in this development build.
 
 Unicode True
 
