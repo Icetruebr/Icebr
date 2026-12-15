@@ -56,6 +56,13 @@ fn string(buf: &[u16]) -> OsString {
     OsString::from_wide(&buf[..len])
 }
 
+fn same_target(path: &Path, exe: &Path) -> bool {
+    match (path.canonicalize(), exe.canonicalize()) {
+        (Ok(path), Ok(exe)) => path == exe,
+        _ => path == exe,
+    }
+}
+
 pub(crate) fn inspect(path: &Path, exe: &Path) -> Result<Option<Entry>> {
     inspect_file(&File::open(path)?, exe)
 }
@@ -83,7 +90,7 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetArguments(&mut args)?;
             link.GetDescription(&mut description)?;
         }
-        if Path::new(&string(&target)) != exe {
+        if !same_target(Path::new(&string(&target)), exe) {
             return Ok(None);
         }
         let args = string(&args);
@@ -102,7 +109,7 @@ fn inspect_file(file: &File, exe: &Path) -> Result<Option<Entry>> {
             link.GetWorkingDirectory(&mut folder)?;
             link.GetIconLocation(&mut icon, &mut index)?;
             let flags = link.cast::<IShellLinkDataList>()?.GetFlags()?;
-            Ok((Path::new(&string(&icon)) == exe
+            Ok((same_target(Path::new(&string(&icon)), exe)
                 && index == 0
                 && Some(Path::new(&string(&folder))) == exe.parent()
                 && link.GetHotkey()? == 0
