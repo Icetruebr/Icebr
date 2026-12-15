@@ -228,6 +228,7 @@ pub fn write_resolved<T>(
     write: impl Fn(&Path) -> Result<T>,
 ) -> Result<T> {
     let target = resolve_path(bindings, game_dir, data_dir, base);
+    crate::config::validate_bindings_target(game_dir, &target)?;
     if let Some(source) = expected {
         ensure!(target == source.path, CHANGED);
     }
@@ -877,6 +878,30 @@ mod tests {
 
     fn reset(path: &Path) -> Result<BindingsPayload> {
         edit(path, &load(path)?.source, None)
+    }
+
+    #[test]
+    fn write_resolved_rejects_existing_bindings_inside_the_game_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let game = dir.path().join("game");
+        let data = dir.path().join("ICEBR/data");
+        fs::create_dir_all(&game).unwrap();
+        fs::create_dir_all(&data).unwrap();
+        let inside = game.join(FILE);
+        fs::write(&inside, b"keep original").unwrap();
+        let result = write_resolved(
+            &inside,
+            &game,
+            &data,
+            dir.path(),
+            None,
+            |path| {
+                fs::write(path, b"must not be written")?;
+                Ok(())
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(fs::read(&inside).unwrap(), b"keep original");
     }
 
     #[test]
