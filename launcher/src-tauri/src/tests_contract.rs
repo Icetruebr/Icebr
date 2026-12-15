@@ -245,25 +245,19 @@ fn malformed_json_bootstraps_with_a_notice_without_rewriting_the_file() {
 fn path_picker_contract_validates_type_extension_and_writable_ancestors() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
-    for name in [
-        GAME_EXE,
-        "icebr.exe",
-        "file.INI",
-        "file.DLL",
-    ] {
+    let runner_dir = root.join("runner");
+    fs::create_dir(&runner_dir).unwrap();
+    fs::write(runner_dir.join("icebr.exe"), b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
+    for name in [GAME_EXE, "file.INI", "file.DLL"] {
         if name.ends_with("launcher.exe") { continue; }
-        if name.eq_ignore_ascii_case("icebr.exe") {
-            fs::write(root.join(name), b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;").unwrap();
-        } else {
-            fs::write(root.join(name), "").unwrap();
-        }
+        fs::write(root.join(name), "").unwrap();
     }
     for (key, optional, valid, invalid) in [
         ("gameDir", false, root.to_owned(), root.join("missing")),
         (
             "larpExe",
             false,
-            root.join("icebr.exe"),
+            runner_dir.join("icebr.exe"),
             root.join(GAME_EXE),
         ),
         (
