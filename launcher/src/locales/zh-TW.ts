@@ -1,6 +1,15 @@
 // Traditional Chinese launcher translations.
 // Adapted from the Simplified Chinese catalog with OpenCC and Taiwan-specific wording.
 export default {
+  "ICEBR runtime": "ICEBR 執行環境",
+  "Path to the ICEBR runtime": "ICEBR 執行環境路徑",
+  "Optional custom bindings.ini file. A file inside the game folder requires confirmation.": "可選的自訂 bindings.ini 檔案。位於遊戲資料夾中的檔案需要確認。",
+  "NVIDIA Reflex on": "NVIDIA Reflex 已開啟",
+  "DLSS Quality + DLSS FG 2× + Reflex": "DLSS Quality + DLSS FG 2× + Reflex",
+  "Select the ICEBR runtime in Settings → Folders first.": "請先在「設定 → 資料夾」中選擇 ICEBR 執行環境。",
+  "This bindings.ini file is inside the game folder. ICEBR will modify this file when you save or reset controls. This can affect the game installation. Continue?": "此 bindings.ini 檔案位於遊戲資料夾中。儲存或重設控制設定時，ICEBR 會修改此檔案。這可能影響遊戲安裝。是否繼續？",
+  "Confirm game-folder bindings": "確認遊戲資料夾中的按鍵綁定",
+  "The compatibility unlocker is supported only on detected RTX 20/30/40 GPUs. RTX 50 uses the native DLSS Frame Generation path.": "相容性解鎖工具僅支援偵測到的 RTX 20/30/40 GPU。RTX 50 使用原生 DLSS 畫格生成路徑。",
   "Apply FSR preset": "套用 FSR 預設",
   "Check setup again after changing the runner or paths.": "變更相容層或路徑後請重新檢查設定。",
   "Check the runner in System before playing.": "開始遊戲前請在「系統」中檢查相容層。",

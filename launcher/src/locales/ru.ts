@@ -1,5 +1,14 @@
 // English keys are also the fallback strings used by the launcher.
 export default {
+  "ICEBR runtime": "среда выполнения ICEBR",
+  "Path to the ICEBR runtime": "Путь к среде выполнения ICEBR",
+  "Optional custom bindings.ini file. A file inside the game folder requires confirmation.": "Необязательный пользовательский файл bindings.ini. Для файла в папке игры требуется подтверждение.",
+  "NVIDIA Reflex on": "NVIDIA Reflex включён",
+  "DLSS Quality + DLSS FG 2× + Reflex": "DLSS Quality + DLSS FG 2× + Reflex",
+  "Select the ICEBR runtime in Settings → Folders first.": "Сначала выберите среду выполнения ICEBR в разделе «Настройки → Папки».",
+  "This bindings.ini file is inside the game folder. ICEBR will modify this file when you save or reset controls. This can affect the game installation. Continue?": "Этот файл bindings.ini находится в папке игры. ICEBR изменит его при сохранении или сбросе управления. Это может повлиять на установку игры. Продолжить?",
+  "Confirm game-folder bindings": "Подтвердить bindings в папке игры",
+  "The compatibility unlocker is supported only on detected RTX 20/30/40 GPUs. RTX 50 uses the native DLSS Frame Generation path.": "Разблокировщик совместимости поддерживается только на обнаруженных GPU RTX 20/30/40. RTX 50 использует штатный путь генерации кадров DLSS.",
   "Apply FSR preset": "Применить профиль FSR",
   "Check setup again after changing the runner or paths.": "Проверьте конфигурацию снова после смены слоя совместимости или путей.",
   "Check the runner in System before playing.": "Проверьте слой совместимости в разделе «Система» перед игрой.",
