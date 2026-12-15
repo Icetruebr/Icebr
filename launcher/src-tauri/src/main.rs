@@ -304,6 +304,24 @@ fn save_settings(state: State<'_, Launcher>, data_dir: PathBuf, changes: Values)
     reply(config::data_dir(&data_dir).and_then(|dir| settings::save(&dir, &changes)))
 }
 
+fn checked_bindings_target(
+    state: &Launcher,
+    bindings_path: &Path,
+    game_dir: &Path,
+    data_dir: &Path,
+) -> Result<PathBuf> {
+    let config = Config::load(&state.base)?;
+    ensure!(
+        config.paths.game_dir == game_dir
+            && config.paths.data_dir == data_dir
+            && config.paths.bindings == bindings_path,
+        "Launcher folders changed. Reload the launcher before editing key bindings."
+    );
+    let target = bindings::resolve_path(bindings_path, game_dir, data_dir, &state.base);
+    config::validate_bindings_target(game_dir, &target)?;
+    Ok(target)
+}
+
 #[tauri::command]
 fn load_bindings(
     state: State<'_, Launcher>,
@@ -312,7 +330,12 @@ fn load_bindings(
     data_dir: PathBuf,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = state.settings_io.lock().unwrap();
-    let target = bindings::resolve_path(&bindings_path, &game_dir, &data_dir, &state.base);
+    let target = reply(checked_bindings_target(
+        state.inner(),
+        &bindings_path,
+        &game_dir,
+        &data_dir,
+    ))?;
     reply(bindings::load(&target))
 }
 
@@ -326,6 +349,12 @@ fn save_bindings(
     bindings: bindings::Bindings,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = settings_write(&state.settings_io)?;
+    reply(checked_bindings_target(
+        state.inner(),
+        &bindings_path,
+        &game_dir,
+        &data_dir,
+    ))?;
     reply(bindings::write_resolved(
         &bindings_path, &game_dir, &data_dir, &state.base, Some(&expected),
         |path| bindings::edit(path, &expected, Some(bindings.clone())),
@@ -341,6 +370,12 @@ fn reset_bindings(
     expected: bindings::Source,
 ) -> Reply<bindings::BindingsPayload> {
     let _lock = settings_write(&state.settings_io)?;
+    reply(checked_bindings_target(
+        state.inner(),
+        &bindings_path,
+        &game_dir,
+        &data_dir,
+    ))?;
     reply(bindings::write_resolved(
         &bindings_path, &game_dir, &data_dir, &state.base, Some(&expected),
         |path| bindings::edit(path, &expected, None),
