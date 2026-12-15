@@ -1,6 +1,10 @@
 name: Linux checks
 
 on:
+  push:
+    branches:
+      - main
+      - gta6-optimization
   pull_request:
     paths:
       - 'linux/**'
