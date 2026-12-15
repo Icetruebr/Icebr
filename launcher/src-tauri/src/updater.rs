@@ -879,6 +879,8 @@ mod tests {
     use zip::write::SimpleFileOptions;
 
     const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
+
+    fn update_package() -> install::Package {
         let mut zip = zip::ZipWriter::new(tempfile::tempfile().unwrap());
         for name in ["icebr.exe", "icebr-launcher.exe"] {
             zip.start_file(name, SimpleFileOptions::default()).unwrap();
