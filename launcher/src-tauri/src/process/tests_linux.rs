@@ -221,7 +221,8 @@ fn migration_is_explicit_once_and_preserves_the_source() {
     isolated(fake_package, |root| {
         let base = root.join(".config/icebr");
         fs::create_dir_all(&base).unwrap();
-        let legacy = base.join("launcher.json");
+        let legacy = root.join(".config/vodka/launcher.json");
+        fs::create_dir_all(legacy.parent().unwrap()).unwrap();
         fs::write(&legacy, "bad").unwrap();
         assert!(platform::prior(&base).is_err());
         assert!(Config::load(&base).is_err());
