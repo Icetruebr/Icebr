@@ -96,7 +96,7 @@ fn title_executable_is_never_the_runner_for_play_or_preparation() {
     cfg.paths.larp_exe = title.clone();
     assert!(!config::migrate_core_exe(&mut cfg.paths, Some(&folder)));
     assert_eq!(cfg.paths.larp_exe, title);
-    let message = "Check the ICEBR core in Settings → Folders.";
+    let message = "Select the ICEBR runtime in Settings → Folders.";
     assert_eq!(runtime_dir(&title).unwrap_err().to_string(), message);
     for kind in [Kind::Play, Kind::Shaders, Kind::Profile] {
         let err = prepare_command(&cfg, root, kind).unwrap_err();
@@ -117,7 +117,7 @@ fn play_and_prepare_check_the_same_shader_subdirectory_before_launch() {
     let cfg = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: cache.clone(),
             ..Default::default()
@@ -152,7 +152,7 @@ fn shader_config(root: &Path) -> Config {
     Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("custom profile"),
             cache_dir: root.join("cache"),
             ..Default::default()
@@ -302,7 +302,7 @@ fn play_falls_back_only_for_missing_saved_bindings() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game.clone(),
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: root.join("cache"),
             bindings: root.join("moved").join("bindings.ini"),
@@ -343,7 +343,7 @@ fn play_and_the_keybinds_tab_use_the_same_default_bindings_file() {
     let config = Config {
         paths: config::Paths {
             game_dir: game.clone(),
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: root.join("data"),
             cache_dir: root.join("cache"),
             ..Default::default()
@@ -398,7 +398,7 @@ fn play_sets_dlss_int8_environment_only_when_enabled() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -463,6 +463,7 @@ fn mfg_unlocker_auto_resolves_and_requires_streamline() {
         resolve_mfg_unlocker(&root, &game, &launch, false).unwrap(),
         None
     );
+    launch.use_mfg_unlocker = true;
     assert_eq!(
         resolve_mfg_unlocker(&root, &game, &launch, true).unwrap(),
         Some(mfg.clone())
@@ -555,7 +556,7 @@ fn every_key_prepare_command_sets_is_managed() {
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -620,7 +621,7 @@ fn optional_overrides_preserve_auto_and_route_playstation_independently_of_effec
     let mut config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
@@ -710,7 +711,7 @@ fn unreadable_mfg_settings_are_left_alone() {
     let config = Config {
         paths: config::Paths {
             game_dir: game,
-            larp_exe: runtime_fixture(&root.join("icebr.exe")),
+            larp_exe: runtime_fixture(&root.join("launcher").join("icebr.exe")),
             data_dir: temp.path().join("data"),
             cache_dir: temp.path().join("cache"),
             ..Default::default()
