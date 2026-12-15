@@ -504,11 +504,13 @@ pub fn data_dir(path: &Path) -> Result<PathBuf> {
     Ok(dir)
 }
 
-/// ICEBR only launches a runtime carrying the identity compiled into this fork.
-/// The marker is searched as a byte sequence; the executable is never executed to identify it.
+/// ICEBR only launches a runtime carrying both fork identity and build provenance.
+/// These markers are embedded by apps/larp at compile time; the executable is never run
+/// merely to identify it.
 const ICEBR_RUNTIME_MARKER: &[u8] = b"ICEBR-RUNTIME-ID;";
+const ICEBR_BUILD_MARKER: &[u8] = b"ICEBR-BUILD-ID:";
 
-fn has_icebr_runtime_identity(path: &Path) -> Result<bool> {
+fn has_embedded_marker(path: &Path, marker: &[u8]) -> Result<bool> {
     let mut file = fs::File::open(path)
         .with_context(|| format!("Opening selected runtime {}", path.display()))?;
     let mut chunk = [0u8; 64 * 1024];
@@ -521,21 +523,22 @@ fn has_icebr_runtime_identity(path: &Path) -> Result<bool> {
         }
         let mut scan = carry;
         scan.extend_from_slice(&chunk[..read]);
-        if scan.windows(ICEBR_RUNTIME_MARKER.len()).any(|part| part == ICEBR_RUNTIME_MARKER) {
+        if scan.windows(marker.len()).any(|part| part == marker) {
             return Ok(true);
         }
-        let keep = ICEBR_RUNTIME_MARKER.len().saturating_sub(1);
+        let keep = marker.len().saturating_sub(1);
         carry = scan[scan.len().saturating_sub(keep)..].to_vec();
     }
 }
 
-/// A custom path is accepted only when the executable proves it was built from ICEBR.
+/// A custom path is accepted only when the executable carries ICEBR identity and provenance.
 pub fn validate_runner_target(path: &Path) -> Result<()> {
     let resolved = path.canonicalize().ok();
     check_runner_names(path, resolved.as_deref())?;
     ensure!(
-        has_icebr_runtime_identity(path)?,
-        "This executable is not an ICEBR runtime. Select an icebr.exe built from this project."
+        has_embedded_marker(path, ICEBR_RUNTIME_MARKER)?
+            && has_embedded_marker(path, ICEBR_BUILD_MARKER)?,
+        "This executable is not a verifiable ICEBR runtime build. Select an icebr.exe produced by the ICEBR build process."
     );
     Ok(())
 }
@@ -667,8 +670,12 @@ mod tests {
         assert!(validate_runner_target(&foreign).is_err());
 
         let icebr = dir.path().join("icebr.exe");
-        fs::write(&icebr, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;").unwrap();
+        fs::write(&icebr, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:dev;").unwrap();
         assert!(validate_runner_target(&icebr).is_ok());
+
+        let identity_only = dir.path().join("identity-only.exe");
+        fs::write(&identity_only, b"MZ\0ICEBR-RUNTIME-ID;0.7.3;").unwrap();
+        assert!(validate_runner_target(&identity_only).is_err());
     }
 
     #[test]
