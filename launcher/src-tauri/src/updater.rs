@@ -247,18 +247,28 @@ fn parse_checksum(contents: &str, filename: &str) -> Option<String> {
 }
 
 fn allowed_update_url(url: &str) -> bool {
-    let Some(rest) = url.strip_prefix("https://") else {
+    let Ok(parsed) = reqwest::Url::parse(url) else {
         return false;
     };
-    let host = rest.split('/').next().unwrap_or("");
-    matches!(
-        host,
-        "api.github.com"
-            | "github.com"
-            | "objects.githubusercontent.com"
-            | "release-assets.githubusercontent.com"
-            | "uploads.github.com"
-    )
+    if parsed.scheme() != "https"
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.port().is_some()
+        || parsed.fragment().is_some()
+    {
+        return false;
+    }
+    match parsed.host_str().unwrap_or_default() {
+        "api.github.com" => parsed
+            .path()
+            .starts_with("/repos/Icetruebr/Icebr/releases"),
+        "github.com" => parsed
+            .path()
+            .starts_with("/Icetruebr/Icebr/releases/"),
+        // GitHub's signed asset hosts use opaque, per-release paths.
+        "objects.githubusercontent.com" | "release-assets.githubusercontent.com" => true,
+        _ => false,
+    }
 }
 
 fn http_client(timeout: Duration) -> Result<Client> {
@@ -1427,6 +1437,9 @@ mod tests {
             "https://objects.githubusercontent.com/abc/icebr-win64.zip"
         ));
         assert!(!allowed_update_url("http://github.com/Icetruebr/Icebr"));
+        assert!(!allowed_update_url("https://github.com/another-project/Icebr/releases/download/v0.2.0/icebr-win64.zip"));
+        assert!(!allowed_update_url("https://api.github.com/repos/another-project/Icebr/releases/latest"));
+        assert!(!allowed_update_url("https://user@github.com/Icetruebr/Icebr/releases/latest"));
         assert!(!allowed_update_url("https://git.gtahub.st/attachments/0b5a598c-ceb8-453a-b96b-795148bcf850"));
         assert!(!allowed_update_url("https://git.gtahub.st.evil.example/x.zip"));
         assert!(!allowed_update_url("https://evil.example.com/icebr-win64.zip"));
