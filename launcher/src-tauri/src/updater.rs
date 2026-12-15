@@ -39,34 +39,28 @@ pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
     Some(std::str::from_utf8(stamp).ok()?.trim_end_matches(';').to_owned())
 }
 
-/// Where releases are published. GitHub is asked first; the mirror on
-/// git.gtahub.st (Forgejo, same release JSON shape) is used when GitHub
-/// cannot be reached or its download fails.
+/// ICEBR releases are published only through the project GitHub repository.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     GitHub,
-    Mirror,
 }
 
 impl Source {
     fn name(self) -> &'static str {
         match self {
             Source::GitHub => "GitHub",
-            Source::Mirror => "GitHub fallback",
         }
     }
 
     fn api(self) -> &'static str {
         match self {
             Source::GitHub => "https://api.github.com/repos/Icetruebr/Icebr/releases",
-            Source::Mirror => "https://api.github.com/repos/Icetruebr/Icebr/releases",
         }
     }
 
     fn page(self) -> String {
         match self {
             Source::GitHub => format!("https://github.com/{REPO}/releases"),
-            Source::Mirror => format!("https://github.com/{REPO}/releases"),
         }
     }
 }
@@ -89,7 +83,7 @@ pub struct UpdateInfo {
     pub asset_url: Option<String>,
     pub asset_size: Option<u64>,
     pub checksums_url: Option<String>,
-    /// Which release host this came from ("GitHub" or "git.gtahub.st").
+    /// Official ICEBR release source.
     pub source: String,
 }
 
@@ -301,14 +295,9 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(os)
 }
 
-/// The latest release, from GitHub or, when GitHub fails, from the mirror.
+/// The latest release from the official ICEBR GitHub repository.
 pub fn check() -> Result<UpdateInfo> {
-    match check_source(Source::GitHub) {
-        Ok(info) => Ok(info),
-        Err(github) => check_source(Source::Mirror).map_err(|mirror| {
-            anyhow!("Could not check for updates. GitHub: {github:#}. git.gtahub.st: {mirror:#}")
-        }),
-    }
+    check_source(Source::GitHub)
 }
 
 fn check_source(source: Source) -> Result<UpdateInfo> {
@@ -775,7 +764,7 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, versio
         // GitHub answered the check but the download failed: take the same
         // version from the mirror, verified against the mirror's checksums.
         Err(github) if info.source == Source::GitHub.name() => {
-            let mirror = history::release(Source::Mirror, Some(&format!("v{}", info.latest_version))).map_err(|e| {
+            let mirror = history::release(Source::GitHub, Some(&format!("v{}", info.latest_version))).map_err(|e| {
                 anyhow!("Download from GitHub failed ({github:#}); the mirror could not be reached either ({e:#})")
             })?;
             ensure!(
@@ -1444,14 +1433,14 @@ mod tests {
         assert!(!allowed_update_url("https://evil.example.com/icebr-win64.zip"));
     }
 
-    /// Network: `cargo test -- --ignored mirror_release_is_usable`.
+    /// Network: `cargo test -- --ignored official_release_is_usable`.
     #[test]
     #[ignore]
-    fn official_fallback_release_is_usable() {
-        let info = check_source(Source::Mirror).expect("mirror answers");
-        assert_eq!(info.source, "GitHub fallback");
+    fn official_release_is_usable() {
+        let info = check_source(Source::GitHub).expect("mirror answers");
+        assert_eq!(info.source, "GitHub");
         assert!(info.asset_url.as_deref().is_some_and(allowed_update_url));
         assert!(info.checksums_url.as_deref().is_some_and(allowed_update_url));
-        println!("ICEBR fallback latest v{} {:?}", info.latest_version, info.asset_url);
+        println!("ICEBR latest v{} {:?}", info.latest_version, info.asset_url);
     }
 }

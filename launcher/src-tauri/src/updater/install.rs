@@ -66,10 +66,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
     }
 
     ensure!(
-        installed_icebr_exe
-            || entries
-                .iter()
-                false,
+        installed_icebr_exe,
         "Downloaded release archive is missing the core executable"
     );
     ensure!(
@@ -79,11 +76,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
 
     // Replace icebr.exe first so if an external game process holds a lock we abort cleanly
     // before touching shader-replace/ or the launcher executable.
-    let core = if installed_icebr_exe {
-        "icebr.exe"
-    } else {
-        "icebr.exe"
-    };
+    let core = "icebr.exe";
     entries.sort_by_key(|(rel, _)| rel != Path::new(core));
 
     if let Some(tag) = rollback {
@@ -505,8 +498,6 @@ pub(super) fn apply(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
 
     const RUNTIME: &[u8] = b"MZ\0ICEBR-RUNTIME-ID;0.7.3;ICEBR-BUILD-ID:test;";
 

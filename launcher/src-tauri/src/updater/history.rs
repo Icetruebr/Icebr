@@ -128,11 +128,7 @@ pub(super) fn release(source: Source, tag: Option<&str>) -> Result<UpdateInfo> {
 
 pub(super) fn rollback(tag: &str) -> Result<UpdateInfo> {
     rollback_version(tag)?;
-    release(Source::GitHub, Some(tag)).or_else(|github| {
-        release(Source::Mirror, Some(tag)).map_err(|mirror| {
-            anyhow!("Could not verify {tag}. GitHub: {github:#}. Mirror: {mirror:#}")
-        })
-    })
+    release(Source::GitHub, Some(tag))
 }
 
 fn eligible(source: Source, releases: Vec<GitHubRelease>) -> Vec<UpdateInfo> {
@@ -150,17 +146,12 @@ fn eligible(source: Source, releases: Vec<GitHubRelease>) -> Vec<UpdateInfo> {
 fn list(source: Source) -> Result<Vec<UpdateInfo>> {
     let suffix = match source {
         Source::GitHub => "?per_page=100",
-        Source::Mirror => "?per_page=100",
     };
     Ok(eligible(source, fetch(source, suffix)?))
 }
 
 pub fn previous_releases() -> Result<Vec<UpdateInfo>> {
-    list(Source::GitHub).or_else(|github| {
-        list(Source::Mirror).map_err(|mirror| {
-            anyhow!("Could not list releases. GitHub: {github:#}. Mirror: {mirror:#}")
-        })
-    })
+    list(Source::GitHub)
 }
 
 // The checksum authenticates the ZIP against the release metadata. Check the
@@ -287,7 +278,7 @@ mod tests {
 
     #[test]
     fn fallback_must_match_requested_tag_and_all_urls() {
-        let mirror = Source::Mirror;
+        let mirror = Source::GitHub;
         let tag = "v0.5.0";
         assert!(info(mirror, fixture(mirror, tag), Some(tag)).is_ok());
         assert!(info(mirror, fixture(mirror, tag), Some("v0.5.1")).is_err());
