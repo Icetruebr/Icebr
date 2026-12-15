@@ -110,7 +110,9 @@ impl Environment {
         let cache_auto = p.cache_dir.as_os_str().is_empty();
         if game_auto {
             p.game_dir = self
-                .path("LARP_GAME_EXE")
+                .path("ICEBR_GAME_EXE")
+                .or_else(|| self.path("ICEBR_GAME_DIR"))
+                .or_else(|| self.path("LARP_GAME_EXE"))
                 .or_else(|| self.path("LARP_GAME_DIR"))
                 .unwrap_or_default();
         }
@@ -139,13 +141,17 @@ impl Environment {
     pub(crate) fn resolve_state(&self, p: &mut crate::config::Paths) -> Result<()> {
         if p.data_dir.as_os_str().is_empty() {
             p.data_dir = self
-                .path("LARP_LINUX_DATA")
+                .path("ICEBR_LINUX_DATA")
+                .or_else(|| self.path("ICEBR_DATA_DIR"))
+                .or_else(|| self.path("LARP_LINUX_DATA"))
                 .or_else(|| self.path("LARP_DATA_DIR"))
                 .unwrap_or(self.data()?.join("data"));
         }
         if p.cache_dir.as_os_str().is_empty() {
             p.cache_dir = self
-                .path("LARP_LINUX_CACHE")
+                .path("ICEBR_LINUX_CACHE")
+                .or_else(|| self.path("ICEBR_CACHE_DIR"))
+                .or_else(|| self.path("LARP_LINUX_CACHE"))
                 .or_else(|| self.path("LARP_CACHE_DIR"))
                 .unwrap_or(self.xdg("XDG_CACHE_HOME", ".cache")?.join("icebr"));
         }
@@ -267,7 +273,7 @@ impl Install {
                 && (dev || install.core == root.join("icebr.exe")),
             "The runtime is outside this installation"
         );
-        if !dev && pack.as_os_str().is_empty() && env.value("LARP_SHADER_REPLACE").is_none() {
+        if !dev && pack.as_os_str().is_empty() && env.value("ICEBR_SHADER_REPLACE").or_else(|| env.value("LARP_SHADER_REPLACE")).is_none() {
             ensure!(
                 install.shaders == root.join("shader-replace"),
                 "The bundled shader directory escapes this installation"

@@ -129,7 +129,9 @@ impl Environment {
         };
         if input.as_os_str().is_empty() {
             let fallback = env
-                .path("LARP_GAME_EXE")
+                .path("ICEBR_GAME_EXE")
+                .or_else(|| env.path("ICEBR_GAME_DIR"))
+                .or_else(|| env.path("LARP_GAME_EXE"))
                 .or_else(|| env.path("LARP_GAME_DIR"))
                 .context("Choose the game executable or its folder")?;
             env.game(&fallback)
@@ -169,7 +171,7 @@ impl LaunchContext {
             Runner::Proton => (proton, "PROTONPATH", &opts.proton),
             Runner::Wine => (wine, "WINE", &opts.wine),
         };
-        for (name, path) in [(key, tool), ("LARP_FSR_PATH", &opts.fsr)] {
+        for (name, path) in [(key, tool), ("ICEBR_FSR_PATH", &opts.fsr)] {
             if !path.as_os_str().is_empty() {
                 let path = env.expand(path)?;
                 env.0.insert(name.into(), path.into());
@@ -284,9 +286,9 @@ impl LaunchContext {
         changes
     }
     pub(crate) fn warp(&self) -> Option<std::ffi::OsString> {
-        self.inherited("LARP_WARP").map(Into::into)
+        self.inherited("ICEBR_WARP").or_else(|| self.inherited("LARP_WARP")).map(Into::into)
     }
     pub(crate) fn mouse_override(&self) -> Option<std::ffi::OsString> {
-        self.env.0.get(OsStr::new("LARP_MOUSE_RAW_THREAD")).cloned()
+        self.env.0.get(OsStr::new("ICEBR_MOUSE_RAW_THREAD")).or_else(|| self.env.0.get(OsStr::new("LARP_MOUSE_RAW_THREAD"))).cloned()
     }
 }
