@@ -611,7 +611,7 @@ mod tests {
         for _ in 0..2 {
             let err = attempt().unwrap_err();
             assert!(err.to_string().contains("icebr-launcher.exe"));
-            assert_eq!(fs::read(&core).unwrap(), b"original");
+            assert_eq!(fs::read(&core).unwrap(), RUNTIME);
             assert_eq!(fs::read(&canonical).unwrap(), b"installed");
             assert_eq!(fs::read(&current).unwrap(), b"portable");
             assert_eq!(fs::read_dir(root).unwrap().count(), 3);
@@ -773,7 +773,7 @@ mod tests {
                 }
             }
         }
-        assert!(originals.contains(&b"original".to_vec()));
+        assert!(originals.contains(&RUNTIME.to_vec()));
         assert!(originals.contains(&previous.to_vec()));
     }
 
