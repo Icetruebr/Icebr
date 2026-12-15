@@ -471,6 +471,13 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                 child.env(key, "stale");
             }
             child.env("larp_hdr", "mixed case");
+            child
+                .env("ICEBR_DATA_DIR", "C:/VODKA/data")
+                .env("ICEBR_CACHE_DIR", "C:/VODKA/cache")
+                .env("ICEBR_GAME_DIR", "C:/VODKA/game")
+                .env("ICEBR_SHADER_REPLACE", "C:/VODKA/shaders")
+                .env("ICEBR_MODS_DIR", "C:/VODKA/mods")
+                .env("ICEBR_MNK_BINDINGS", "C:/VODKA/bindings.ini");
             for key in [
                 "PIPELINE_WORKERS",
                 "RT_FAST_TRACE",
