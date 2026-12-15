@@ -1,7 +1,7 @@
 # Run with Windows PowerShell and Python 3.10+. No Cargo, DXC, NSIS or network required.
 $ErrorActionPreference = 'Stop'
 $temp = [IO.Path]::GetTempPath()
-$fixture = Join-Path $temp ('vodka-package-[local]-' + [guid]::NewGuid().ToString('N'))
+$fixture = Join-Path $temp ('icebr-package-[local]-' + [guid]::NewGuid().ToString('N'))
 $packager = Join-Path $fixture 'scripts\build-release.ps1'
 $mirror = Join-Path $PSScriptRoot '..\publish-mirror.ps1'
 $mirrorArgs = @{ Tag = 'v1.2.3'; Dist = Join-Path $fixture 'dist'; CheckAssets = $true }
@@ -86,7 +86,7 @@ try {
     $header[6] = 1
     $header[16] = 3
     $header[18] = 62
-    $stamp = $id + 'VODKA-SOURCE:' + ('a' * 40) + ':1.2.3;'
+    $stamp = $id + 'ICEBR-SOURCE:' + ('a' * 40) + ':1.2.3;'
     $elf = [byte[]]($header + [Text.Encoding]::ASCII.GetBytes($stamp))
     [IO.File]::WriteAllBytes($native, $elf)
     $linuxBuild = @{ LinuxLauncher = $native; LinuxLauncherSha256 = (Get-FileHash -LiteralPath $native).Hash }
@@ -128,7 +128,7 @@ try {
         # Dot-source only the fixture copy, in an isolated scope, to exercise
         # the real environment helper without invoking cargo, pnpm or NSIS.
         . $packager -TargetDir $target -SkipBuild -SkipInstaller
-        $key = 'VODKA_FIXTURE_' + [guid]::NewGuid().ToString('N')
+        $key = 'ICEBR_FIXTURE_' + [guid]::NewGuid().ToString('N')
         try {
             Invoke-Build $fixture @{ $key = '1' } {
                 if ([Environment]::GetEnvironmentVariable($key) -ne '1') { throw 'Variable not set.' }
@@ -169,7 +169,7 @@ try {
     } finally { $archive.Dispose() }
 
     # An old archive on disk must not join a Windows-only mirror upload.
-    $linuxName = 'vodka-linux-x86_64.tar.gz'
+    $linuxName = 'icebr-linux-x86_64.tar.gz'
     $linuxArchive = Join-Path $fixture "dist\$linuxName"
     Set-FixtureFile "dist/$linuxName" 'old archive'
     $assets = @(& $mirror @mirrorArgs)
@@ -199,16 +199,16 @@ try {
     $assets = @(& $mirror @mirrorArgs)
     if (Compare-Object @('icebr-win64.zip', $linuxName, 'SHA256SUMS.txt') $assets) { throw "Unexpected combined assets: $assets" }
     $entries = @(python -B -c "import sys, tarfile; print(*tarfile.open(sys.argv[1]).getnames(), sep='\n')" $linuxArchive)
-    if ($LASTEXITCODE -or 'vodka/vodka-launcher' -notin $entries -or
+    if ($LASTEXITCODE -or 'icebr/icebr-launcher' -notin $entries -or
         @($entries -like '*launcher*').Count -ne 1 -or @($entries -like '*.py').Count -ne 0 -or
-        (Compare-Object @($expected | ForEach-Object { "vodka/$_" }) @($entries -like 'vodka/shader-replace/*.*'))) {
+        (Compare-Object @($expected | ForEach-Object { "icebr/$_" }) @($entries -like 'icebr/shader-replace/*.*'))) {
         throw "Incorrect Linux archive: $entries"
     }
     [IO.File]::Delete($linuxArchive)
-    Assert-MirrorFailure 'Missing .*vodka-linux-x86_64\.tar\.gz'
+    Assert-MirrorFailure 'Missing .*icebr-linux-x86_64\.tar\.gz'
     # A valid ZIP digest elsewhere in SHA256SUMS.txt must not validate this archive.
     Copy-Item -LiteralPath $zip -Destination $linuxArchive
-    Assert-MirrorFailure 'does not match vodka-linux-x86_64\.tar\.gz'
+    Assert-MirrorFailure 'does not match icebr-linux-x86_64\.tar\.gz'
 
     $odPath = Join-Path $fixture "target/$odName"
     Remove-Item -LiteralPath $odPath
