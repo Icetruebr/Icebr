@@ -394,8 +394,87 @@ fn is_in_source_tree(path: &Path) -> bool {
     path.ancestors().any(|dir| dir.join(".larp-root").is_file())
 }
 
+fn resolved_path(path: &Path) -> Result<PathBuf> {
+    let mut cursor = path;
+    let mut missing = Vec::new();
+    while !cursor.exists() {
+        missing.push(cursor.file_name().context("Invalid directory path")?.to_owned());
+        cursor = cursor.parent().context("This drive does not exist")?;
+    }
+    let mut resolved = cursor.canonicalize()?;
+    for part in missing.iter().rev() {
+        resolved.push(part);
+    }
+    Ok(resolved)
+}
+
+fn path_key(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_ascii_lowercase()
+}
+
+fn paths_overlap(left: &Path, right: &Path) -> bool {
+    let left = path_key(left);
+    let right = path_key(right);
+    left == right || left.starts_with(&(right.clone() + "\\")) || right.starts_with(&(left + "\\"))
+}
+
+/// Prevent ICEBR's writable trees from sharing VODKA's known legacy state or runtime folder.
+fn reject_vodka_state_collision(path: &Path) -> Result<()> {
+    let target = resolved_path(path)?;
+    if let Some(local) = env::var_os("LOCALAPPDATA").map(PathBuf::from) {
+        for legacy in [local.join("larp").join("data"), local.join("larp").join("cache")] {
+            let legacy_resolved = resolved_path(&legacy).unwrap_or(legacy);
+            ensure!(
+                !paths_overlap(&target, &legacy_resolved),
+                "ICEBR data/cache cannot overlap VODKA's legacy data or cache folders. Choose a separate ICEBR folder."
+            );
+        }
+    }
+    for dir in path.ancestors() {
+        if ["vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
+            .iter()
+            .any(|name| dir.join(name).is_file())
+        {
+            anyhow::bail!(
+                "ICEBR data/cache cannot be stored inside a VODKA/LARP installation. Choose a separate ICEBR folder."
+            );
+        }
+    }
+    Ok(())
+}
+
+pub fn validate_state_paths(paths: &Paths) -> Result<()> {
+    let data = resolved_path(&data_dir(&paths.data_dir)?)?;
+    let cache = resolved_path(&writable_dir(&paths.cache_dir)?)?;
+    ensure!(
+        !paths_overlap(&data, &cache),
+        "ICEBR data and cache folders must be separate and must not contain one another."
+    );
+    if !paths.game_dir.as_os_str().is_empty() {
+        let game = resolved_path(&paths.game_dir)?;
+        ensure!(
+            !paths_overlap(&data, &game) && !paths_overlap(&cache, &game),
+            "ICEBR data/cache folders must remain outside the game directory."
+        );
+    }
+    if let Some(runtime_dir) = paths.larp_exe.parent()
+        && !runtime_dir.as_os_str().is_empty()
+    {
+        let runtime = resolved_path(runtime_dir)?;
+        ensure!(
+            !paths_overlap(&data, &runtime) && !paths_overlap(&cache, &runtime),
+            "ICEBR data/cache folders must remain outside the runtime directory."
+        );
+    }
+    Ok(())
+}
+
 pub fn writable_dir(path: &Path) -> Result<PathBuf> {
     let path = absolute(path)?;
+    reject_vodka_state_collision(&path)?;
     let parent = path
         .ancestors()
         .find(|dir| dir.exists())
@@ -542,6 +621,37 @@ pub fn migrate_core_exe(_: &mut Paths, _: Option<&Path>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writable_state_rejects_a_vodka_runtime_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let runtime = temp.path().join("VODKA");
+        fs::create_dir_all(runtime.join("data")).unwrap();
+        fs::write(runtime.join("vodka.exe"), b"foreign runtime").unwrap();
+        assert!(writable_dir(&runtime.join("data")).is_err());
+    }
+
+    #[test]
+    fn state_paths_reject_data_cache_overlap_and_game_directory_writes() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path().join("game");
+        fs::create_dir_all(&game).unwrap();
+        fs::write(game.join(GAME_EXE), b"fixture").unwrap();
+        let base = temp.path().join("icebr");
+        let data = base.join("data");
+        let cache = data.join("cache");
+        let mut paths = Paths {
+            game_dir: game,
+            larp_exe: base.join("icebr.exe"),
+            data_dir: data.clone(),
+            cache_dir: cache,
+            ..Paths::default()
+        };
+        assert!(validate_state_paths(&paths).is_err());
+        paths.cache_dir = base.join("cache");
+        paths.data_dir = paths.game_dir.join("icebr-data");
+        assert!(validate_state_paths(&paths).is_err());
+    }
 
     #[test]
     fn runner_requires_the_embedded_icebr_identity() {

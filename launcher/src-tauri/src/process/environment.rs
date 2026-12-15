@@ -178,6 +178,8 @@ pub(super) fn build(
     let data = config::data_dir(&paths.data_dir)?;
     child.env("LARP_DATA_DIR", &data);
 
+    config::validate_state_paths(paths)?;
+
     // Both run and prepare-shaders open this subdirectory. A valid cache
     // root can still contain a file or an inaccessible folder named shaders.
     let shaders = config::writable_dir(&paths.cache_dir.join("shaders"))?;
