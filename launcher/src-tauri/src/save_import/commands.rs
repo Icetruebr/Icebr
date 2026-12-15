@@ -90,19 +90,6 @@ pub(crate) async fn import_save_slots(
     .await
 }
 
-// Keep the string reply for the pre-redesign picker.
-#[tauri::command]
-pub(crate) async fn import_saves(
-    state: State<'_, Launcher>,
-    source: PathBuf,
-    data_dir: PathBuf,
-) -> Reply<String> {
-    change(state, IMPORT_BUSY, move || {
-        super::import_saves(&source, &data_dir)
-    })
-    .await
-}
-
 #[tauri::command]
 pub(crate) async fn open_saves_folder(data_dir: PathBuf, backup_id: Option<String>) -> Reply<()> {
     read(move || {
