@@ -124,7 +124,9 @@ def smoke(args, base):
     home = base / "isolated home"
     tools = home / "bin"
     tools.mkdir(parents=True)
-    game = home / "fixture.exe"
+    game_dir = base / "game install"
+    game_dir.mkdir()
+    game = game_dir / "fixture.exe"
     game.write_bytes(b"fixture")
     ready = home / "ready"
     (tools / "proton").write_text("#!/bin/sh\nexit 99\n")
