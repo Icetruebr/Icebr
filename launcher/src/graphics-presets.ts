@@ -1,5 +1,6 @@
 import { advancedEngineFields, graphicsTabFields, postfxFields, upscalingTabFields, worldFields } from './controls'
 import { t } from './i18n'
+import { supportsMfgUnlocker } from './runtimePlan'
 import { flushSettingWrites, saveConfig } from './persistence'
 import { formatChoiceLabel, isNvidiaGpu, settingValue } from './render'
 import { state } from './state'
@@ -32,7 +33,7 @@ function upscalingPreset(nvidia: boolean, mode: string): GraphicsPreset {
   // Compute the writable subset once. Matching, preview and apply must agree.
   for (const [key] of presetOverrides()) delete settings[key]
   if (nvidia) settings.reflex = 'on'
-  return { launch: {}, settings }
+  return { launch: { useMfgUnlocker: supportsMfgUnlocker(state.hardware) }, settings }
 }
 
 function graphicsPresets() {
