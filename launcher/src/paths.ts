@@ -15,7 +15,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { confirm, open } from '@tauri-apps/plugin-dialog'
 
 function isInsideDirectory(path: string, directory: string): boolean {
-  const normalize = (value: string) => value.replace(/\\\\/g, '/').replace(/\\/+$/, '').toLowerCase()
+  const normalize = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
   const target = normalize(path)
   const root = normalize(directory)
   return !!root && (target === root || target.startsWith(root + '/'))

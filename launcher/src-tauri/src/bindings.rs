@@ -217,8 +217,8 @@ pub fn resolve_path(bindings: &Path, _game_dir: &Path, data_dir: &Path, base: &P
     default_path(data_dir, base)
 }
 
-/// Play, Save and Reset can fall back only when creating a missing default.
-/// Never redirect an explicit path or hide a validation or existing-file error.
+/// Play, Save and Reset write only to the resolved target. Missing defaults can
+/// be created there, but failures never redirect writes to another directory.
 pub fn write_resolved<T>(
     bindings: &Path,
     game_dir: &Path,
