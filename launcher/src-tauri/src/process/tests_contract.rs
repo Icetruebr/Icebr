@@ -66,7 +66,7 @@ fn play() -> Env {
     env.extend([
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
-        ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
+        ("LARP_MNK_BINDINGS", "@/profile/bindings.ini"),
         ("LARP_OVERLAY_THEME", "ember"),
         ("LARP_PERF_OVERLAY", "0"),
         ("LARP_SUBRENDER_WORKERS", "8"),
@@ -125,7 +125,7 @@ fn default_play_command() {
         ],
         play(),
     );
-    assert!(config.paths.game_dir.join("bindings.ini").is_file());
+    assert!(config.paths.data_dir.join("bindings.ini").is_file());
     assert!(config.paths.cache_dir.join("shaders").is_dir());
 }
 
@@ -167,6 +167,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         dstorage_cache_gb: Some(0),
         ..Default::default()
     };
+    config.launch.use_mfg_unlocker = true;
     config
         .theme
         .colors
@@ -320,7 +321,7 @@ fn prepare_and_legacy_translate_argv_and_environment() {
 }
 
 #[test]
-fn preparation_can_omit_a_relative_profile_but_play_requires_absolute_data() {
+fn play_and_preparation_require_an_absolute_private_data_path() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut config = fixture(root);
@@ -328,12 +329,7 @@ fn preparation_can_omit_a_relative_profile_but_play_requires_absolute_data() {
     assert!(prepare_command(&config, root, Kind::Play).is_err());
     for mode in ["fast", "full", "balanced"] {
         config.launch.prepare_mode = mode.into();
-        let child = action(&config, root, Kind::Shaders, false);
-        assert!(
-            !child
-                .get_envs()
-                .any(|(key, value)| key == "LARP_DATA_DIR" && value.is_some())
-        );
+        assert!(prepare_command(&config, root, Kind::Shaders).is_err());
     }
     config.paths.data_dir = root.join("profile");
     config.paths.cache_dir = "relative".into();
@@ -515,6 +511,14 @@ fn every_action_removes_stale_managed_values_and_inherits_user_overrides() {
                     .split_whitespace()
                     .map(|key| (format!("LARP_{key}"), None))
                     .collect();
+                expected.extend([
+                    ("ICEBR_DATA_DIR".to_owned(), None),
+                    ("ICEBR_CACHE_DIR".to_owned(), None),
+                    ("ICEBR_GAME_DIR".to_owned(), None),
+                    ("ICEBR_SHADER_REPLACE".to_owned(), None),
+                    ("ICEBR_MODS_DIR".to_owned(), None),
+                    ("ICEBR_MNK_BINDINGS".to_owned(), None),
+                ]);
                 expected.extend(
                     set.into_iter()
                         .map(|(key, value)| (key.to_owned(), Some(expand(root, value)))),
