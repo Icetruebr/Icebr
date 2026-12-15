@@ -380,6 +380,11 @@ impl Config {
                 "Invalid theme color {key}"
             );
         }
+        if !self.paths.bindings.as_os_str().is_empty()
+            && !self.paths.game_dir.as_os_str().is_empty()
+        {
+            validate_bindings_target(&self.paths.game_dir, &self.paths.bindings)?;
+        }
         Ok(())
     }
 }
@@ -428,16 +433,35 @@ fn paths_overlap(left: &Path, right: &Path) -> bool {
 }
 
 /// Prevent ICEBR's writable trees from sharing VODKA's known legacy state or runtime folder.
-fn reject_vodka_state_collision(path: &Path) -> Result<()> {
+fn legacy_state_paths(appdata: Option<&Path>, local: Option<&Path>) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    if let Some(roaming) = appdata {
+        paths.push(roaming.join("app.skuza.vodka").join("data"));
+        paths.push(roaming.join("app.skuza.vodka").join("cache"));
+    }
+    if let Some(local) = local {
+        paths.extend([
+            local.join("app.skuza.vodka").join("data"),
+            local.join("app.skuza.vodka").join("cache"),
+            local.join("larp").join("data"),
+            local.join("larp").join("cache"),
+        ]);
+    }
+    paths
+}
+
+fn reject_vodka_state_collision_at(
+    path: &Path,
+    appdata: Option<&Path>,
+    local: Option<&Path>,
+) -> Result<()> {
     let target = resolved_path(path)?;
-    if let Some(local) = env::var_os("LOCALAPPDATA").map(PathBuf::from) {
-        for legacy in [local.join("larp").join("data"), local.join("larp").join("cache")] {
-            let legacy_resolved = resolved_path(&legacy).unwrap_or(legacy);
-            ensure!(
-                !paths_overlap(&target, &legacy_resolved),
-                "ICEBR data/cache cannot overlap VODKA's legacy data or cache folders. Choose a separate ICEBR folder."
-            );
-        }
+    for legacy in legacy_state_paths(appdata, local) {
+        let legacy_resolved = resolved_path(&legacy).unwrap_or(legacy);
+        ensure!(
+            !paths_overlap(&target, &legacy_resolved),
+            "ICEBR data/cache cannot overlap VODKA's legacy data or cache folders. Choose a separate ICEBR folder."
+        );
     }
     for dir in target.ancestors() {
         if ["icebr.exe", "icebr-launcher.exe", "vodka.exe", "vodka-launcher.exe", "larp.exe", "larp-launcher.exe"]
@@ -449,6 +473,30 @@ fn reject_vodka_state_collision(path: &Path) -> Result<()> {
             );
         }
     }
+    Ok(())
+}
+
+fn reject_vodka_state_collision(path: &Path) -> Result<()> {
+    let appdata = env::var_os("APPDATA").map(PathBuf::from);
+    let local = env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    reject_vodka_state_collision_at(path, appdata.as_deref(), local.as_deref())
+}
+
+pub fn validate_bindings_target(game_dir: &Path, path: &Path) -> Result<()> {
+    ensure!(
+        game_dir.is_dir(),
+        "Select the game folder before configuring key bindings."
+    );
+    ensure!(
+        path.is_absolute() && path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("ini")),
+        "Select an absolute .ini file for key bindings."
+    );
+    let target = resolved_path(path)?;
+    let game = resolved_path(game_dir)?;
+    ensure!(
+        !paths_overlap(&target, &game),
+        "Key bindings must be stored outside the game folder. ICEBR uses its private data folder by default."
+    );
     Ok(())
 }
 
@@ -465,6 +513,9 @@ pub fn validate_state_paths(paths: &Paths) -> Result<()> {
             !paths_overlap(&data, &game) && !paths_overlap(&cache, &game),
             "ICEBR data/cache folders must remain outside the game directory."
         );
+        if !paths.bindings.as_os_str().is_empty() {
+            validate_bindings_target(&paths.game_dir, &paths.bindings)?;
+        }
     }
     if let Some(runtime_dir) = paths.larp_exe.parent()
         && !runtime_dir.as_os_str().is_empty()
@@ -644,6 +695,32 @@ mod tests {
         fs::create_dir_all(runtime.join("data")).unwrap();
         fs::write(runtime.join("vodka.exe"), b"foreign runtime").unwrap();
         assert!(writable_dir(&runtime.join("data")).is_err());
+    }
+
+    #[test]
+    fn writable_state_rejects_roaming_vodka_data() {
+        let temp = tempfile::tempdir().unwrap();
+        let appdata = temp.path().join("Roaming");
+        let legacy = appdata.join("app.skuza.vodka").join("data");
+        fs::create_dir_all(&legacy).unwrap();
+        assert!(
+            reject_vodka_state_collision_at(&legacy.join("new"), Some(&appdata), None).is_err()
+        );
+        let separate = temp.path().join("ICEBR/data");
+        fs::create_dir_all(separate.parent().unwrap()).unwrap();
+        assert!(reject_vodka_state_collision_at(&separate, Some(&appdata), None).is_ok());
+    }
+
+    #[test]
+    fn bindings_target_cannot_write_inside_game_directory() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path().join("game");
+        fs::create_dir_all(&game).unwrap();
+        let inside = game.join("bindings.ini");
+        let outside = temp.path().join("ICEBR/data/bindings.ini");
+        fs::create_dir_all(outside.parent().unwrap()).unwrap();
+        assert!(validate_bindings_target(&game, &inside).is_err());
+        assert!(validate_bindings_target(&game, &outside).is_ok());
     }
 
     #[test]
